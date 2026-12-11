@@ -295,7 +295,7 @@ def find_safe_spawn(target_x, target_y, target_z):
                 continue
 
             # Position the player's feet just above the surface.
-            y = surface_y + 0.5 + 0.01 + EYE_HEIGHT
+            y = surface_y + 0.5 + 0.001 + EYE_HEIGHT
 
             # Reject positions that intersect blocks.
             if collides_with_world(x, y, z):
