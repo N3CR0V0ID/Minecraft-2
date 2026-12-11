@@ -1,3 +1,4 @@
+
 from pyscript import window, document
 from pyodide.ffi import create_proxy, to_js
 import math
@@ -8,6 +9,8 @@ from core.config import (
     PLAYER_HEIGHT,
     EYE_HEIGHT
 )
+
+from world.textures import load_textures
 
 THREE = window.THREE
 
@@ -72,20 +75,12 @@ scene.add(sun)
 # 3. TEXTURES
 # ==========================================
 
-texture_loader = THREE.TextureLoader.new()
+TEXTURES = load_textures()
 
-
-def load_pixel_texture(file_path):
-    tex = texture_loader.load(file_path)
-    tex.magFilter = THREE.NearestFilter
-    tex.minFilter = THREE.NearestFilter
-    return tex
-
-
-grass_top_tex = load_pixel_texture("textures/grass_top.png")
-grass_side_tex = load_pixel_texture("textures/grass_side.png")
-dirt_tex = load_pixel_texture("textures/dirt.png")
-stone_tex = load_pixel_texture("textures/stone.png")
+grass_top_tex = TEXTURES["grass_top"]
+grass_side_tex = TEXTURES["grass_side"]
+dirt_tex = TEXTURES["dirt"]
+stone_tex = TEXTURES["stone"]
 
 
 # ==========================================
