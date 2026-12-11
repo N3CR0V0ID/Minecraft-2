@@ -237,36 +237,94 @@ def collides_with_world(px, py, pz):
     return False
 
 
-def find_safe_spawn(x, z):
-    # Search from high above the world downwards.
-    for y in range(20, -10, -1):
+# ==========================================
+# 7. SAFE SPAWN SEARCH
+# ==========================================
 
-        if collides_with_world(x, y, z):
-            continue
+def find_safe_spawn(target_x, target_y, target_z):
 
-        # Check for a solid block immediately below the player's feet.
-        feet_y = y - EYE_HEIGHT
-        below_y = math.floor(feet_y - 0.05 + 0.5)
+    candidates = []
 
-        if any(
-            (bx, below_y, bz) in world_blocks
-            for bx in range(
-                math.floor(x - PLAYER_HALF_W + 0.5),
-                math.floor(x + PLAYER_HALF_W + 0.5) + 1
-            )
-            for bz in range(
-                math.floor(z - PLAYER_HALF_W + 0.5),
-                math.floor(z + PLAYER_HALF_W + 0.5) + 1
-            )
+    # Build a map of the highest block in each column.
+    column_tops = {}
+
+    for bx, by, bz in world_blocks:
+
+        column = (bx, bz)
+
+        if (
+            column not in column_tops
+            or by > column_tops[column]
         ):
-            return x, y, z
+            column_tops[column] = by
 
-    # Fallback if no safe ground was found.
-    return x, 20.0, z
+    # Search outward from the target.
+    for dx in range(-12, 13):
+        for dz in range(-12, 13):
+
+            x = target_x + dx * 0.5
+            z = target_z + dz * 0.5
+
+            min_x = math.floor(
+                x - PLAYER_HALF_W + 0.5
+            )
+            max_x = math.floor(
+                x + PLAYER_HALF_W + 0.5
+            )
+
+            min_z = math.floor(
+                z - PLAYER_HALF_W + 0.5
+            )
+            max_z = math.floor(
+                z + PLAYER_HALF_W + 0.5
+            )
+
+            # Find the highest surface overlapping the player.
+            surface_y = None
+
+            for bx in range(min_x, max_x + 1):
+                for bz in range(min_z, max_z + 1):
+
+                    top = column_tops.get((bx, bz))
+
+                    if top is not None:
+                        if surface_y is None or top > surface_y:
+                            surface_y = top
+
+            if surface_y is None:
+                continue
+
+            # Position the player's feet just above the surface.
+            y = surface_y + 0.5 + 0.01 + EYE_HEIGHT
+
+            # Reject positions that intersect blocks.
+            if collides_with_world(x, y, z):
+                continue
+
+            # Compare full 3D distance to the original target.
+            distance = (
+                (x - target_x) ** 2
+                + (y - target_y) ** 2
+                + (z - target_z) ** 2
+            )
+
+            candidates.append((distance, x, y, z))
+
+    if not candidates:
+        return target_x, target_y + 10.0, target_z
+
+    # Closest safe position wins.
+    candidates.sort(key=lambda candidate: candidate[0])
+
+    _, x, y, z = candidates[0]
+
+    return x, y, z
 
 
-# Set the initial spawn position.
-spawn_x, spawn_y, spawn_z = find_safe_spawn(0.0, 0.0)
+# Initial spawn.
+spawn_x, spawn_y, spawn_z = find_safe_spawn(
+    0.0, 5.0, 0.0
+)
 
 player["x"] = spawn_x
 player["y"] = spawn_y
@@ -274,7 +332,7 @@ player["z"] = spawn_z
 
 
 # ==========================================
-# 7. UI
+# 8. UI
 # ==========================================
 
 document.getElementById("loading").style.display = "none"
@@ -320,7 +378,7 @@ crosshair_el = create_ui_element(
 
 
 # ==========================================
-# 8. FULLSCREEN & INPUT
+# 9. FULLSCREEN & INPUT
 # ==========================================
 
 def toggle_fullscreen(event=None):
@@ -429,7 +487,7 @@ window.addEventListener("resize", create_proxy(on_resize))
 
 
 # ==========================================
-# 9. PHYSICS
+# 10. PHYSICS
 # ==========================================
 
 def update_physics():
@@ -508,13 +566,17 @@ def update_physics():
 
     # Respawn if the player falls out of the world.
     if player["y"] < -15:
-        player["x"], player["y"], player["z"] = find_safe_spawn(0.0, 0.0)
+
+        player["x"], player["y"], player["z"] = find_safe_spawn(
+            0.0, 5.0, 0.0
+        )
+
         player["vy"] = 0.0
         player["grounded"] = False
 
 
 # ==========================================
-# 10. GAME LOOP
+# 11. GAME LOOP
 # ==========================================
 
 def animate(timestamp):
