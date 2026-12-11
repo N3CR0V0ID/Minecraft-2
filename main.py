@@ -21,9 +21,9 @@ CONFIG = {
     "world_radius": 10,
 }
 
-PLAYER_HALF_W = 0.3   # 0.6 blocks wide
-PLAYER_HEIGHT = 1.8   # 1.8 blocks tall
-EYE_HEIGHT = 1.62     # Camera height above player's feet
+PLAYER_HALF_W = 0.3
+PLAYER_HEIGHT = 1.8
+EYE_HEIGHT = 1.62
 
 player = {
     "x": 0.0, "y": 5.0, "z": 0.0,
@@ -140,4 +140,177 @@ def box_intersects_block(aabb, bx, by, bz):
     min_x, max_x, min_y, max_y, min_z, max_z = aabb
     return (
         max_x > bx - 0.5 and min_x < bx + 0.5 and
-        max_y >
+        max_y > by - 0.5 and min_y < by + 0.5 and
+        max_z > bz - 0.5 and min_z < bz + 0.5
+    )
+
+def collides_with_world(px, py, pz):
+    aabb = get_player_aabb(px, py, pz)
+    min_x, max_x, min_y, max_y, min_z, max_z = aabb
+    for bx in range(math.floor(min_x + 0.5), math.floor(max_x + 0.5) + 1):
+        for by in range(math.floor(min_y + 0.5), math.floor(max_y + 0.5) + 1):
+            for bz in range(math.floor(min_z + 0.5), math.floor(max_z + 0.5) + 1):
+                if (bx, by, bz) in world_blocks and box_intersects_block(aabb, bx, by, bz):
+                    return True
+    return False
+
+# ==========================================
+# 6. PYTHON-GENERATED UI, FULL SCREEN & CONTROLS
+# ==========================================
+def create_ui_element(tag, text, css_text):
+    el = document.createElement(tag)
+    el.textContent = text
+    el.style.cssText = css_text
+    document.body.appendChild(el)
+    return el
+
+hud_el = create_ui_element(
+    "div",
+    "Click screen to play • WASD Move • Space Jump • Left-Click Break • Right-Click Place • F Full Screen",
+    "position:fixed; top:14px; left:14px; color:white; background:rgba(0,0,0,0.55); "
+    "padding:10px 14px; border-radius:8px; font-size:14px; z-index:10; pointer-events:none;"
+)
+
+fs_btn = create_ui_element(
+    "button",
+    "⛶ Full Screen",
+    "position:fixed; top:14px; right:14px; color:white; background:rgba(0,0,0,0.65); "
+    "border:1px solid rgba(255,255,255,0.3); padding:8px 14px; border-radius:8px; "
+    "font-size:14px; cursor:pointer; z-index:10;"
+)
+
+crosshair_el = create_ui_element(
+    "div",
+    "+",
+    "position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); "
+    "color:rgba(255,255,255,0.9); font-size:26px; font-weight:bold; "
+    "pointer-events:none; z-index:15; text-shadow:1px 1px 2px black;"
+)
+
+def toggle_fullscreen(event=None):
+    if not document.fullscreenElement:
+        document.documentElement.requestFullscreen()
+    else:
+        document.exitFullscreen()
+
+def on_fullscreen_change(event):
+    is_fs = bool(document.fullscreenElement)
+    hud_el.style.display = "none" if is_fs else "block"
+    fs_btn.style.display = "none" if is_fs else "block"
+
+def on_keydown(e):
+    keys.add(e.code)
+    if e.key.lower() == "f":
+        toggle_fullscreen()
+
+def on_keyup(e):
+    keys.discard(e.code)
+
+def on_mousemove(e):
+    if document.pointerLockElement == renderer.domElement:
+        player["yaw"] -= e.movementX * 0.0022
+        player["pitch"] = max(-1.55, min(1.55, player["pitch"] - e.movementY * 0.0022))
+
+raycaster = THREE.Raycaster.new()
+center = THREE.Vector2.new(0, 0)
+
+def on_mousedown(e):
+    if document.pointerLockElement != renderer.domElement:
+        renderer.domElement.requestPointerLock()
+        return
+    raycaster.setFromCamera(center, camera)
+    hits = raycaster.intersectObjects(to_js(block_meshes))
+    if hits.length > 0 and hits[0].distance <= CONFIG["reach_distance"]:
+        hit = hits[0]
+        bx, by, bz = int(hit.object.position.x), int(hit.object.position.y), int(hit.object.position.z)
+        if e.button == 0:
+            remove_block(bx, by, bz)
+        elif e.button == 2:
+            nx = bx + round(hit.face.normal.x)
+            ny = by + round(hit.face.normal.y)
+            nz = bz + round(hit.face.normal.z)
+            player_box = get_player_aabb(player["x"], player["y"], player["z"])
+            if not box_intersects_block(player_box, nx, ny, nz):
+                add_block(nx, ny, nz, player["selected_block"])
+
+def on_resize(e):
+    camera.aspect = window.innerWidth / window.innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setSize(window.innerWidth, window.innerHeight)
+
+fs_btn.addEventListener("click", create_proxy(toggle_fullscreen))
+document.addEventListener("fullscreenchange", create_proxy(on_fullscreen_change))
+window.addEventListener("keydown", create_proxy(on_keydown))
+window.addEventListener("keyup", create_proxy(on_keyup))
+window.addEventListener("mousemove", create_proxy(on_mousemove))
+window.addEventListener("mousedown", create_proxy(on_mousedown))
+window.addEventListener("contextmenu", create_proxy(lambda e: e.preventDefault()))
+window.addEventListener("resize", create_proxy(on_resize))
+
+# ==========================================
+# 7. PHYSICS & RENDER LOOP
+# ==========================================
+def update_physics():
+    speed = CONFIG["walk_speed"]
+    forward_x = -math.sin(player["yaw"])
+    forward_z = -math.cos(player["yaw"])
+    right_x = math.cos(player["yaw"])
+    right_z = -math.sin(player["yaw"])
+
+    dx, dz = 0.0, 0.0
+    if "KeyW" in keys: dx += forward_x; dz += forward_z
+    if "KeyS" in keys: dx -= forward_x; dz -= forward_z
+    if "KeyD" in keys: dx += right_x;   dz += right_z
+    if "KeyA" in keys: dx -= right_x;   dz -= right_z
+
+    length = math.hypot(dx, dz)
+    if length > 0:
+        dx = (dx / length) * speed
+        dz = (dz / length) * speed
+
+    if not collides_with_world(player["x"] + dx, player["y"], player["z"]):
+        player["x"] += dx
+
+    if not collides_with_world(player["x"], player["y"], player["z"] + dz):
+        player["z"] += dz
+
+    if "Space" in keys and player["grounded"]:
+        player["vy"] = CONFIG["jump_force"]
+        player["grounded"] = False
+
+    player["vy"] -= CONFIG["gravity"]
+    if not collides_with_world(player["x"], player["y"] + player["vy"], player["z"]):
+        player["y"] += player["vy"]
+        player["grounded"] = False
+    else:
+        if player["vy"] < 0:
+            feet_y = player["y"] - EYE_HEIGHT
+            ground_block_y = math.floor(feet_y + player["vy"] + 0.5)
+            player["y"] = ground_block_y + 0.5 + EYE_HEIGHT
+            player["grounded"] = True
+        player["vy"] = 0.0
+
+    if player["y"] < -15:
+        player["x"], player["y"], player["z"], player["vy"] = 0.0, 6.0, 0.0, 0.0
+
+def animate(timestamp):
+    update_physics()
+
+    camera.position.set(player["x"], player["y"], player["z"])
+    camera.rotation.y = player["yaw"]
+    camera.rotation.x = player["pitch"]
+
+    raycaster.setFromCamera(center, camera)
+    hits = raycaster.intersectObjects(to_js(block_meshes))
+    if hits.length > 0 and hits[0].distance <= CONFIG["reach_distance"]:
+        p = hits[0].object.position
+        outline.position.set(p.x, p.y, p.z)
+        outline.visible = True
+    else:
+        outline.visible = False
+
+    renderer.render(scene, camera)
+    window.requestAnimationFrame(animate_proxy)
+
+animate_proxy = create_proxy(animate)
+window.requestAnimationFrame(animate_proxy)
