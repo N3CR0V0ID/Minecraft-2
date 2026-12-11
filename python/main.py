@@ -243,7 +243,7 @@ def collides_with_world(px, py, pz):
 
 
 def find_safe_spawn(target_x, target_y, target_z):
-
+    print("SPAWN TARGET:", target_x, target_y, target_z)
     candidates = []
 
     # Search nearby horizontal positions.
@@ -296,7 +296,7 @@ def find_safe_spawn(target_x, target_y, target_z):
     candidates.sort(key=lambda candidate: candidate[0])
 
     _, x, y, z = candidates[0]
-
+    print("CHOSEN SPAWN:", x, y, z)
     return x, y, z
 
 
