@@ -39,8 +39,6 @@ block_meshes = []
 # 2. SCENE, CAMERA & RENDERER
 # ==========================================
 
-document.getElementById("loading").style.display = "none"
-
 scene = THREE.Scene.new()
 scene.background = THREE.Color.new(CONFIG["sky_color"])
 scene.fog = THREE.Fog.new(
@@ -239,9 +237,48 @@ def collides_with_world(px, py, pz):
     return False
 
 
+def find_safe_spawn(x, z):
+    # Search from high above the world downwards.
+    for y in range(20, -10, -1):
+
+        if collides_with_world(x, y, z):
+            continue
+
+        # Check for a solid block immediately below the player's feet.
+        feet_y = y - EYE_HEIGHT
+        below_y = math.floor(feet_y - 0.05 + 0.5)
+
+        if any(
+            (bx, below_y, bz) in world_blocks
+            for bx in range(
+                math.floor(x - PLAYER_HALF_W + 0.5),
+                math.floor(x + PLAYER_HALF_W + 0.5) + 1
+            )
+            for bz in range(
+                math.floor(z - PLAYER_HALF_W + 0.5),
+                math.floor(z + PLAYER_HALF_W + 0.5) + 1
+            )
+        ):
+            return x, y, z
+
+    # Fallback if no safe ground was found.
+    return x, 20.0, z
+
+
+# Set the initial spawn position.
+spawn_x, spawn_y, spawn_z = find_safe_spawn(0.0, 0.0)
+
+player["x"] = spawn_x
+player["y"] = spawn_y
+player["z"] = spawn_z
+
+
 # ==========================================
 # 7. UI
 # ==========================================
+
+document.getElementById("loading").style.display = "none"
+
 
 def create_ui_element(tag, text, css_text):
     el = document.createElement(tag)
@@ -368,8 +405,6 @@ def on_resize(e):
     renderer.setSize(window.innerWidth, window.innerHeight)
 
 
-# Register events
-
 fs_btn.addEventListener(
     "click",
     create_proxy(toggle_fullscreen)
@@ -471,11 +506,11 @@ def update_physics():
 
         player["vy"] = 0.0
 
+    # Respawn if the player falls out of the world.
     if player["y"] < -15:
-        player["x"] = 0.0
-        player["y"] = 6.0
-        player["z"] = 0.0
+        player["x"], player["y"], player["z"] = find_safe_spawn(0.0, 0.0)
         player["vy"] = 0.0
+        player["grounded"] = False
 
 
 # ==========================================
