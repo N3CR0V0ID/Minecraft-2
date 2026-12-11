@@ -2,28 +2,23 @@ from pyscript import window, document
 from pyodide.ffi import create_proxy, to_js
 import math
 
+from core.config import (
+    CONFIG,
+    PLAYER_HALF_W,
+    PLAYER_HEIGHT,
+    EYE_HEIGHT
+)
+
 THREE = window.THREE
+
 
 def js_obj(py_dict):
     return to_js(py_dict, dict_converter=window.Object.fromEntries)
 
-# ==========================================
-# 1. GAME CONFIG & STATE
-# ==========================================
-CONFIG = {
-    "sky_color": 0x78A7FF,
-    "fog_near": 18,
-    "fog_far": 45,
-    "walk_speed": 0.08,
-    "jump_force": 0.16,
-    "gravity": 0.008,
-    "reach_distance": 6.0,
-    "world_radius": 10,
-}
 
-PLAYER_HALF_W = 0.3
-PLAYER_HEIGHT = 1.8
-EYE_HEIGHT = 1.62
+# ==========================================
+# 1. GAME STATE
+# ==========================================
 
 player = {
     "x": 0.0, "y": 5.0, "z": 0.0,
@@ -36,32 +31,49 @@ keys = set()
 world_blocks = {}
 block_meshes = []
 
+
 # ==========================================
 # 2. SCENE, CAMERA & RENDERER
 # ==========================================
+
 document.getElementById("loading").style.display = "none"
 
 scene = THREE.Scene.new()
 scene.background = THREE.Color.new(CONFIG["sky_color"])
-scene.fog = THREE.Fog.new(CONFIG["sky_color"], CONFIG["fog_near"], CONFIG["fog_far"])
+scene.fog = THREE.Fog.new(
+    CONFIG["sky_color"],
+    CONFIG["fog_near"],
+    CONFIG["fog_far"]
+)
 
-camera = THREE.PerspectiveCamera.new(75, window.innerWidth / window.innerHeight, 0.1, 1000)
+camera = THREE.PerspectiveCamera.new(
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    1000
+)
 camera.rotation.order = "YXZ"
 
-renderer = THREE.WebGLRenderer.new(js_obj({"antialias": False}))
+renderer = THREE.WebGLRenderer.new(
+    js_obj({"antialias": False})
+)
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.setPixelRatio(window.devicePixelRatio)
 document.body.appendChild(renderer.domElement)
 
 scene.add(THREE.AmbientLight.new(0xffffff, 0.72))
+
 sun = THREE.DirectionalLight.new(0xffffff, 0.65)
 sun.position.set(20, 40, 15)
 scene.add(sun)
 
+
 # ==========================================
-# 3. UPLOADED TEXTURES (from textures/ folder)
+# 3. TEXTURES
 # ==========================================
+
 texture_loader = THREE.TextureLoader.new()
+
 
 def load_pixel_texture(file_path):
     tex = texture_loader.load(file_path)
@@ -69,94 +81,173 @@ def load_pixel_texture(file_path):
     tex.minFilter = THREE.NearestFilter
     return tex
 
-grass_top_tex  = load_pixel_texture("textures/grass_top.png")
+
+grass_top_tex = load_pixel_texture("textures/grass_top.png")
 grass_side_tex = load_pixel_texture("textures/grass_side.png")
-dirt_tex       = load_pixel_texture("textures/dirt.png")
-stone_tex      = load_pixel_texture("textures/stone.png")
+dirt_tex = load_pixel_texture("textures/dirt.png")
+stone_tex = load_pixel_texture("textures/stone.png")
+
+
+# ==========================================
+# 4. BLOCK MATERIALS
+# ==========================================
 
 MATERIALS = {
     "grass": to_js([
-        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex})),
-        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex})),
-        THREE.MeshLambertMaterial.new(js_obj({"map": grass_top_tex})),
-        THREE.MeshLambertMaterial.new(js_obj({"map": dirt_tex})),
-        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex})),
-        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex})),
+        THREE.MeshLambertMaterial.new(
+            js_obj({"map": grass_side_tex})
+        ),
+        THREE.MeshLambertMaterial.new(
+            js_obj({"map": grass_side_tex})
+        ),
+        THREE.MeshLambertMaterial.new(
+            js_obj({"map": grass_top_tex})
+        ),
+        THREE.MeshLambertMaterial.new(
+            js_obj({"map": dirt_tex})
+        ),
+        THREE.MeshLambertMaterial.new(
+            js_obj({"map": grass_side_tex})
+        ),
+        THREE.MeshLambertMaterial.new(
+            js_obj({"map": grass_side_tex})
+        ),
     ]),
-    "dirt":  THREE.MeshLambertMaterial.new(js_obj({"map": dirt_tex})),
-    "stone": THREE.MeshLambertMaterial.new(js_obj({"map": stone_tex})),
+
+    "dirt": THREE.MeshLambertMaterial.new(
+        js_obj({"map": dirt_tex})
+    ),
+
+    "stone": THREE.MeshLambertMaterial.new(
+        js_obj({"map": stone_tex})
+    ),
 }
 
+
 # ==========================================
-# 4. VOXEL WORLD & SMOOTH HILLS
+# 5. VOXEL WORLD
 # ==========================================
+
 box_geo = THREE.BoxGeometry.new(1, 1, 1)
+
 
 def add_block(x, y, z, b_type):
     if (x, y, z) in world_blocks:
         return
+
     cube = THREE.Mesh.new(box_geo, MATERIALS[b_type])
     cube.position.set(x, y, z)
     cube.userData.pos = to_js([x, y, z])
+
     scene.add(cube)
+
     world_blocks[(x, y, z)] = cube
     block_meshes.append(cube)
 
+
 def remove_block(x, y, z):
     cube = world_blocks.pop((x, y, z), None)
+
     if cube:
         scene.remove(cube)
         block_meshes.remove(cube)
 
+
 r = CONFIG["world_radius"]
+
 for x in range(-r, r):
     for z in range(-r, r):
-        h = round(math.sin(x * 0.35) * 1.8 + math.cos(z * 0.35) * 1.8)
+
+        h = round(
+            math.sin(x * 0.35) * 1.8
+            + math.cos(z * 0.35) * 1.8
+        )
+
         for y in range(-3, h + 1):
+
             if y == h:
                 add_block(x, y, z, "grass")
+
             elif y >= h - 2:
                 add_block(x, y, z, "dirt")
+
             else:
                 add_block(x, y, z, "stone")
 
-edges = THREE.EdgesGeometry.new(THREE.BoxGeometry.new(1.005, 1.005, 1.005))
-outline = THREE.LineSegments.new(edges, THREE.LineBasicMaterial.new(js_obj({"color": 0x000000})))
+
+edges = THREE.EdgesGeometry.new(
+    THREE.BoxGeometry.new(1.005, 1.005, 1.005)
+)
+
+outline = THREE.LineSegments.new(
+    edges,
+    THREE.LineBasicMaterial.new(
+        js_obj({"color": 0x000000})
+    )
+)
+
 outline.visible = False
 scene.add(outline)
 
+
 # ==========================================
-# 5. HITBOX COLLISION HELPERS
+# 6. COLLISION HELPERS
 # ==========================================
+
 def get_player_aabb(px, py, pz):
     feet_y = py - EYE_HEIGHT
+
     return (
-        px - PLAYER_HALF_W, px + PLAYER_HALF_W,
-        feet_y, feet_y + PLAYER_HEIGHT,
-        pz - PLAYER_HALF_W, pz + PLAYER_HALF_W,
+        px - PLAYER_HALF_W,
+        px + PLAYER_HALF_W,
+        feet_y,
+        feet_y + PLAYER_HEIGHT,
+        pz - PLAYER_HALF_W,
+        pz + PLAYER_HALF_W,
     )
+
 
 def box_intersects_block(aabb, bx, by, bz):
     min_x, max_x, min_y, max_y, min_z, max_z = aabb
+
     return (
-        max_x > bx - 0.5 and min_x < bx + 0.5 and
-        max_y > by - 0.5 and min_y < by + 0.5 and
-        max_z > bz - 0.5 and min_z < bz + 0.5
+        max_x > bx - 0.5 and min_x < bx + 0.5
+        and max_y > by - 0.5 and min_y < by + 0.5
+        and max_z > bz - 0.5 and min_z < bz + 0.5
     )
+
 
 def collides_with_world(px, py, pz):
     aabb = get_player_aabb(px, py, pz)
+
     min_x, max_x, min_y, max_y, min_z, max_z = aabb
-    for bx in range(math.floor(min_x + 0.5), math.floor(max_x + 0.5) + 1):
-        for by in range(math.floor(min_y + 0.5), math.floor(max_y + 0.5) + 1):
-            for bz in range(math.floor(min_z + 0.5), math.floor(max_z + 0.5) + 1):
-                if (bx, by, bz) in world_blocks and box_intersects_block(aabb, bx, by, bz):
+
+    for bx in range(
+        math.floor(min_x + 0.5),
+        math.floor(max_x + 0.5) + 1
+    ):
+        for by in range(
+            math.floor(min_y + 0.5),
+            math.floor(max_y + 0.5) + 1
+        ):
+            for bz in range(
+                math.floor(min_z + 0.5),
+                math.floor(max_z + 0.5) + 1
+            ):
+
+                if (
+                    (bx, by, bz) in world_blocks
+                    and box_intersects_block(aabb, bx, by, bz)
+                ):
                     return True
+
     return False
 
+
 # ==========================================
-# 6. PYTHON-GENERATED UI, FULL SCREEN & CONTROLS
+# 7. UI
 # ==========================================
+
 def create_ui_element(tag, text, css_text):
     el = document.createElement(tag)
     el.textContent = text
@@ -164,28 +255,41 @@ def create_ui_element(tag, text, css_text):
     document.body.appendChild(el)
     return el
 
+
 hud_el = create_ui_element(
     "div",
-    "Click screen to play • WASD Move • Space Jump • Left-Click Break • Right-Click Place • F Full Screen",
-    "position:fixed; top:14px; left:14px; color:white; background:rgba(0,0,0,0.55); "
-    "padding:10px 14px; border-radius:8px; font-size:14px; z-index:10; pointer-events:none;"
+    "Click screen to play • WASD Move • Space Jump • "
+    "Left-Click Break • Right-Click Place • F Full Screen",
+    "position:fixed; top:14px; left:14px; color:white; "
+    "background:rgba(0,0,0,0.55); padding:10px 14px; "
+    "border-radius:8px; font-size:14px; z-index:10; "
+    "pointer-events:none;"
 )
 
 fs_btn = create_ui_element(
     "button",
     "⛶ Full Screen",
-    "position:fixed; top:14px; right:14px; color:white; background:rgba(0,0,0,0.65); "
-    "border:1px solid rgba(255,255,255,0.3); padding:8px 14px; border-radius:8px; "
+    "position:fixed; top:14px; right:14px; color:white; "
+    "background:rgba(0,0,0,0.65); "
+    "border:1px solid rgba(255,255,255,0.3); "
+    "padding:8px 14px; border-radius:8px; "
     "font-size:14px; cursor:pointer; z-index:10;"
 )
 
 crosshair_el = create_ui_element(
     "div",
     "+",
-    "position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); "
-    "color:rgba(255,255,255,0.9); font-size:26px; font-weight:bold; "
-    "pointer-events:none; z-index:15; text-shadow:1px 1px 2px black;"
+    "position:fixed; top:50%; left:50%; "
+    "transform:translate(-50%,-50%); "
+    "color:rgba(255,255,255,0.9); font-size:26px; "
+    "font-weight:bold; pointer-events:none; z-index:15; "
+    "text-shadow:1px 1px 2px black;"
 )
+
+
+# ==========================================
+# 8. FULLSCREEN & INPUT
+# ==========================================
 
 def toggle_fullscreen(event=None):
     if not document.fullscreenElement:
@@ -193,85 +297,156 @@ def toggle_fullscreen(event=None):
     else:
         document.exitFullscreen()
 
+
 def on_fullscreen_change(event):
     is_fs = bool(document.fullscreenElement)
+
     hud_el.style.display = "none" if is_fs else "block"
     fs_btn.style.display = "none" if is_fs else "block"
 
+
 def on_keydown(e):
     keys.add(e.code)
+
     if e.key.lower() == "f":
         toggle_fullscreen()
+
 
 def on_keyup(e):
     keys.discard(e.code)
 
+
 def on_mousemove(e):
     if document.pointerLockElement == renderer.domElement:
         player["yaw"] -= e.movementX * 0.0022
-        player["pitch"] = max(-1.55, min(1.55, player["pitch"] - e.movementY * 0.0022))
+
+        player["pitch"] = max(
+            -1.55,
+            min(
+                1.55,
+                player["pitch"] - e.movementY * 0.0022
+            )
+        )
+
 
 raycaster = THREE.Raycaster.new()
 center = THREE.Vector2.new(0, 0)
+
 
 def on_mousedown(e):
     if document.pointerLockElement != renderer.domElement:
         renderer.domElement.requestPointerLock()
         return
+
     raycaster.setFromCamera(center, camera)
     hits = raycaster.intersectObjects(to_js(block_meshes))
+
     if hits.length > 0 and hits[0].distance <= CONFIG["reach_distance"]:
+
         hit = hits[0]
-        bx, by, bz = int(hit.object.position.x), int(hit.object.position.y), int(hit.object.position.z)
+
+        bx = int(hit.object.position.x)
+        by = int(hit.object.position.y)
+        bz = int(hit.object.position.z)
+
         if e.button == 0:
             remove_block(bx, by, bz)
+
         elif e.button == 2:
             nx = bx + round(hit.face.normal.x)
             ny = by + round(hit.face.normal.y)
             nz = bz + round(hit.face.normal.z)
-            player_box = get_player_aabb(player["x"], player["y"], player["z"])
+
+            player_box = get_player_aabb(
+                player["x"],
+                player["y"],
+                player["z"]
+            )
+
             if not box_intersects_block(player_box, nx, ny, nz):
                 add_block(nx, ny, nz, player["selected_block"])
+
 
 def on_resize(e):
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()
     renderer.setSize(window.innerWidth, window.innerHeight)
 
-fs_btn.addEventListener("click", create_proxy(toggle_fullscreen))
-document.addEventListener("fullscreenchange", create_proxy(on_fullscreen_change))
+
+# Register events
+
+fs_btn.addEventListener(
+    "click",
+    create_proxy(toggle_fullscreen)
+)
+
+document.addEventListener(
+    "fullscreenchange",
+    create_proxy(on_fullscreen_change)
+)
+
 window.addEventListener("keydown", create_proxy(on_keydown))
 window.addEventListener("keyup", create_proxy(on_keyup))
 window.addEventListener("mousemove", create_proxy(on_mousemove))
 window.addEventListener("mousedown", create_proxy(on_mousedown))
-window.addEventListener("contextmenu", create_proxy(lambda e: e.preventDefault()))
+
+window.addEventListener(
+    "contextmenu",
+    create_proxy(lambda e: e.preventDefault())
+)
+
 window.addEventListener("resize", create_proxy(on_resize))
 
+
 # ==========================================
-# 7. PHYSICS & RENDER LOOP
+# 9. PHYSICS
 # ==========================================
+
 def update_physics():
     speed = CONFIG["walk_speed"]
+
     forward_x = -math.sin(player["yaw"])
     forward_z = -math.cos(player["yaw"])
+
     right_x = math.cos(player["yaw"])
     right_z = -math.sin(player["yaw"])
 
     dx, dz = 0.0, 0.0
-    if "KeyW" in keys: dx += forward_x; dz += forward_z
-    if "KeyS" in keys: dx -= forward_x; dz -= forward_z
-    if "KeyD" in keys: dx += right_x;   dz += right_z
-    if "KeyA" in keys: dx -= right_x;   dz -= right_z
+
+    if "KeyW" in keys:
+        dx += forward_x
+        dz += forward_z
+
+    if "KeyS" in keys:
+        dx -= forward_x
+        dz -= forward_z
+
+    if "KeyD" in keys:
+        dx += right_x
+        dz += right_z
+
+    if "KeyA" in keys:
+        dx -= right_x
+        dz -= right_z
 
     length = math.hypot(dx, dz)
+
     if length > 0:
         dx = (dx / length) * speed
         dz = (dz / length) * speed
 
-    if not collides_with_world(player["x"] + dx, player["y"], player["z"]):
+    if not collides_with_world(
+        player["x"] + dx,
+        player["y"],
+        player["z"]
+    ):
         player["x"] += dx
 
-    if not collides_with_world(player["x"], player["y"], player["z"] + dz):
+    if not collides_with_world(
+        player["x"],
+        player["y"],
+        player["z"] + dz
+    ):
         player["z"] += dz
 
     if "Space" in keys and player["grounded"]:
@@ -279,38 +454,66 @@ def update_physics():
         player["grounded"] = False
 
     player["vy"] -= CONFIG["gravity"]
-    if not collides_with_world(player["x"], player["y"] + player["vy"], player["z"]):
+
+    if not collides_with_world(
+        player["x"],
+        player["y"] + player["vy"],
+        player["z"]
+    ):
         player["y"] += player["vy"]
         player["grounded"] = False
+
     else:
         if player["vy"] < 0:
             feet_y = player["y"] - EYE_HEIGHT
-            ground_block_y = math.floor(feet_y + player["vy"] + 0.5)
+
+            ground_block_y = math.floor(
+                feet_y + player["vy"] + 0.5
+            )
+
             player["y"] = ground_block_y + 0.5 + EYE_HEIGHT
             player["grounded"] = True
+
         player["vy"] = 0.0
 
     if player["y"] < -15:
-        player["x"], player["y"], player["z"], player["vy"] = 0.0, 6.0, 0.0, 0.0
+        player["x"] = 0.0
+        player["y"] = 6.0
+        player["z"] = 0.0
+        player["vy"] = 0.0
+
+
+# ==========================================
+# 10. GAME LOOP
+# ==========================================
 
 def animate(timestamp):
     update_physics()
 
-    camera.position.set(player["x"], player["y"], player["z"])
+    camera.position.set(
+        player["x"],
+        player["y"],
+        player["z"]
+    )
+
     camera.rotation.y = player["yaw"]
     camera.rotation.x = player["pitch"]
 
     raycaster.setFromCamera(center, camera)
     hits = raycaster.intersectObjects(to_js(block_meshes))
+
     if hits.length > 0 and hits[0].distance <= CONFIG["reach_distance"]:
         p = hits[0].object.position
+
         outline.position.set(p.x, p.y, p.z)
         outline.visible = True
+
     else:
         outline.visible = False
 
     renderer.render(scene, camera)
     window.requestAnimationFrame(animate_proxy)
+
 
 animate_proxy = create_proxy(animate)
 window.requestAnimationFrame(animate_proxy)
