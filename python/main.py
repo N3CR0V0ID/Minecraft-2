@@ -458,8 +458,9 @@ window.addEventListener("resize", create_proxy(on_resize))
 # 10. PHYSICS
 # ==========================================
 
-def update_physics():
-    speed = CONFIG["walk_speed"]
+
+def update_physics(dt):
+    speed = CONFIG["walk_speed"] * 60 * dt
 
     forward_x = -math.sin(player["yaw"])
     forward_z = -math.cos(player["yaw"])
@@ -491,6 +492,7 @@ def update_physics():
         dx = (dx / length) * speed
         dz = (dz / length) * speed
 
+    # Horizontal collision
     if not collides_with_world(
         player["x"] + dx,
         player["y"],
@@ -505,18 +507,30 @@ def update_physics():
     ):
         player["z"] += dz
 
+    # Jump
     if "Space" in keys and player["grounded"]:
-        player["vy"] = CONFIG["jump_force"]
+        player["vy"] = CONFIG["jump_force"] * 60
         player["grounded"] = False
 
-    player["vy"] -= CONFIG["gravity"]
+    # Convert gravity to blocks per second squared.
+    gravity = CONFIG["gravity"] * 3600
 
+    # Calculate vertical movement using elapsed time.
+    dy = (
+        player["vy"] * dt
+        - 0.5 * gravity * dt * dt
+    )
+
+    next_y = player["y"] + dy
+
+    # Vertical collision
     if not collides_with_world(
         player["x"],
-        player["y"] + player["vy"],
+        next_y,
         player["z"]
     ):
-        player["y"] += player["vy"]
+        player["y"] = next_y
+        player["vy"] -= gravity * dt
         player["grounded"] = False
 
     else:
@@ -524,23 +538,26 @@ def update_physics():
             feet_y = player["y"] - EYE_HEIGHT
 
             ground_block_y = math.floor(
-                feet_y + player["vy"] + 0.5
+                feet_y + dy + 0.5
             )
 
-            player["y"] = ground_block_y + 0.5 + EYE_HEIGHT
+            player["y"] = (
+                ground_block_y + 0.5 + EYE_HEIGHT
+            )
+
             player["grounded"] = True
 
         player["vy"] = 0.0
 
-    # Respawn if the player falls out of the world.
+    # Respawn
     if player["y"] < -15:
-
         player["x"], player["y"], player["z"] = find_safe_spawn(
             0.0, 5.0, 0.0
         )
 
         player["vy"] = 0.0
         player["grounded"] = False
+
 
 
 # ==========================================
