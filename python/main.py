@@ -560,12 +560,28 @@ def update_physics(dt):
 
 
 
+
 # ==========================================
 # 11. GAME LOOP
 # ==========================================
 
+previous_timestamp = None
+
+
 def animate(timestamp):
-    update_physics()
+    global previous_timestamp
+
+    if previous_timestamp is None:
+        dt = 1 / 60
+    else:
+        dt = (timestamp - previous_timestamp) / 1000
+
+    previous_timestamp = timestamp
+
+    # Prevent enormous physics steps after a pause.
+    dt = min(dt, 0.05)
+
+    update_physics(dt)
 
     camera.position.set(
         player["x"],
