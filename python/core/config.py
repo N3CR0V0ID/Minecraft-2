@@ -3,8 +3,8 @@ CONFIG = {
     "fog_near": 18,
     "fog_far": 45,
     "walk_speed": 0.08,
-    "jump_force": 0.16,
-    "gravity": 0.0128,
+    "jump_force": 0.12,
+    "gravity": 0.0072,
     "reach_distance": 6.0,
     "world_radius": 10,
 }
