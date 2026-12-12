@@ -1,5 +1,5 @@
 CONFIG = {
-    "sky_color": 222222,
+    "sky_color": 0x78A7FF,
     "fog_near": 18,
     "fog_far": 45,
     "walk_speed": 0.08,
