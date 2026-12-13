@@ -750,12 +750,12 @@ def update_physics(dt):
 
     # Respawn.
     if player["y"] < -15:
-    player["x"], player["y"], player["z"] = find_safe_spawn(
-        0.0, 5.0, 0.0
-    )
+        player["x"], player["y"], player["z"] = find_safe_spawn(
+            0.0, 5.0, 0.0
+        )
 
-    player["vy"] = 0.0
-    player["grounded"] = True
+        player["vy"] = 0.0
+        player["grounded"] = True
 
 
 # ==========================================
