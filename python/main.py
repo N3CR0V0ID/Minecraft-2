@@ -12,6 +12,7 @@ from core.config import (
 
 from world.textures import load_textures
 from world.generation import generate_world_blocks
+from world.chunks import build_chunks, chunk_coords
 
 THREE = window.THREE
 
@@ -32,8 +33,12 @@ player = {
 }
 
 keys = set()
+held_buttons = set()
+block_action_timer = 0.0
+
 world_blocks = {}
-block_meshes = []
+chunk_meshes = []
+mesh_blocks = {}
 
 
 # ==========================================
@@ -88,35 +93,24 @@ stone_tex = TEXTURES["stone"]
 
 MATERIALS = {
     "grass": to_js([
-        # Right side
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
-
-        # Left side
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
-
-        # Top (biome tint)
         THREE.MeshLambertMaterial.new(
             js_obj({
                 "map": grass_top_tex,
                 "color": 0x91BD59
             })
         ),
-
-        # Bottom
         THREE.MeshLambertMaterial.new(
             js_obj({"map": dirt_tex})
         ),
-
-        # Front
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
-
-        # Back
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
@@ -133,42 +127,140 @@ MATERIALS = {
 
 
 # ==========================================
-# 5. VOXEL WORLD
+# 5. VOXEL WORLD & CHUNKS
 # ==========================================
 
 box_geo = THREE.BoxGeometry.new(1, 1, 1)
 
 
+def rebuild_chunks():
+    global chunk_meshes, mesh_blocks
+
+    for mesh in chunk_meshes:
+        scene.remove(mesh)
+
+    chunk_meshes = []
+    mesh_blocks = {}
+
+    chunk_meshes, mesh_blocks = build_chunks(
+        world_blocks,
+        CONFIG["chunk_size"],
+        MATERIALS,
+        box_geo,
+        THREE
+    )
+
+    for mesh in chunk_meshes:
+        scene.add(mesh)
+
+
+def rebuild_chunk(cx, cz):
+    global chunk_meshes, mesh_blocks
+
+    remaining_meshes = []
+
+    for mesh in chunk_meshes:
+        mesh_id = str(mesh.uuid)
+        positions = mesh_blocks.get(mesh_id, [])
+
+        if positions:
+            first_x, first_y, first_z = positions[0]
+
+            old_cx, old_cz = chunk_coords(
+                first_x,
+                first_z,
+                CONFIG["chunk_size"]
+            )
+
+            if old_cx == cx and old_cz == cz:
+                scene.remove(mesh)
+                mesh_blocks.pop(mesh_id, None)
+                continue
+
+        remaining_meshes.append(mesh)
+
+    chunk_meshes = remaining_meshes
+
+    chunk_blocks = {}
+
+    for position, block_type in world_blocks.items():
+        x, y, z = position
+
+        block_cx, block_cz = chunk_coords(
+            x,
+            z,
+            CONFIG["chunk_size"]
+        )
+
+        if block_cx == cx and block_cz == cz:
+            chunk_blocks[position] = block_type
+
+    if chunk_blocks:
+        new_meshes, new_mesh_blocks = build_chunks(
+            chunk_blocks,
+            CONFIG["chunk_size"],
+            MATERIALS,
+            box_geo,
+            THREE
+        )
+
+        for mesh in new_meshes:
+            scene.add(mesh)
+
+        chunk_meshes.extend(new_meshes)
+        mesh_blocks.update(new_mesh_blocks)
+
+
 def add_block(x, y, z, b_type):
-    if (x, y, z) in world_blocks:
+    position = (int(x), int(y), int(z))
+
+    if position in world_blocks:
         return
 
-    cube = THREE.Mesh.new(box_geo, MATERIALS[b_type])
-    cube.position.set(x, y, z)
-    cube.userData.pos = to_js([x, y, z])
+    world_blocks[position] = b_type
 
-    scene.add(cube)
+    cx, cz = chunk_coords(
+        position[0],
+        position[2],
+        CONFIG["chunk_size"]
+    )
 
-    world_blocks[(x, y, z)] = cube
-    block_meshes.append(cube)
+    rebuild_chunk(cx, cz)
 
 
 def remove_block(x, y, z):
-    cube = world_blocks.pop((x, y, z), None)
+    position = (int(x), int(y), int(z))
 
-    if cube:
-        scene.remove(cube)
-        block_meshes.remove(cube)
+    if position not in world_blocks:
+        return
+
+    del world_blocks[position]
+
+    cx, cz = chunk_coords(
+        position[0],
+        position[2],
+        CONFIG["chunk_size"]
+    )
+
+    rebuild_chunk(cx, cz)
 
 
-# Generate terrain using the new noise generator.
+# Generate terrain.
+block_radius = (
+    CONFIG["world_chunk_radius"]
+    * CONFIG["chunk_size"]
+)
+
 for x, y, z, block_type in generate_world_blocks(
-    CONFIG["world_radius"]
+    block_radius
 ):
-    add_block(x, y, z, block_type)
+    world_blocks[(x, y, z)] = block_type
 
 
-# Block selection outline
+rebuild_chunks()
+
+
+# Block selection outline.
 edges = THREE.EdgesGeometry.new(
     THREE.BoxGeometry.new(1.005, 1.005, 1.005)
 )
@@ -310,7 +402,7 @@ def create_ui_element(tag, text, css_text):
 hud_el = create_ui_element(
     "div",
     "Click screen to play • WASD Move • Space Jump • "
-    "Left-Click Break • Right-Click Place • F Full Screen",
+    "Hold Left-Click Break • Hold Right-Click Place • F Full Screen",
     "position:fixed; top:14px; left:14px; color:white; "
     "background:rgba(0,0,0,0.55); padding:10px 14px; "
     "border-radius:8px; font-size:14px; z-index:10; "
@@ -359,7 +451,7 @@ def on_fullscreen_change(event):
 def on_keydown(e):
     keys.add(e.code)
 
-    if e.key.lower() == "f":
+    if e.key.lower() == "f" and not e.repeat:
         toggle_fullscreen()
 
 
@@ -384,38 +476,94 @@ raycaster = THREE.Raycaster.new()
 center = THREE.Vector2.new(0, 0)
 
 
+# ==========================================
+# 10. BLOCK TARGETING & ACTIONS
+# ==========================================
+
+def get_targeted_block():
+    raycaster.setFromCamera(center, camera)
+
+    hits = raycaster.intersectObjects(to_js(chunk_meshes))
+
+    if hits.length == 0:
+        return None
+
+    hit = hits[0]
+
+    if hit.distance > CONFIG["reach_distance"]:
+        return None
+
+    mesh_id = str(hit.object.uuid)
+    positions = mesh_blocks.get(mesh_id)
+
+    if positions is None:
+        return None
+
+    instance_id = int(hit.instanceId)
+
+    if instance_id < 0 or instance_id >= len(positions):
+        return None
+
+    bx, by, bz = positions[instance_id]
+
+    return hit, bx, by, bz
+
+
+def perform_block_action(button):
+    target = get_targeted_block()
+
+    if target is None:
+        return
+
+    hit, bx, by, bz = target
+
+    if button == 0:
+        remove_block(bx, by, bz)
+
+    elif button == 2:
+        nx = bx + round(hit.face.normal.x)
+        ny = by + round(hit.face.normal.y)
+        nz = bz + round(hit.face.normal.z)
+
+        player_box = get_player_aabb(
+            player["x"],
+            player["y"],
+            player["z"]
+        )
+
+        if not box_intersects_block(
+            player_box, nx, ny, nz
+        ):
+            add_block(
+                nx, ny, nz,
+                player["selected_block"]
+            )
+
+
 def on_mousedown(e):
+    global block_action_timer
+
     if document.pointerLockElement != renderer.domElement:
         renderer.domElement.requestPointerLock()
         return
 
-    raycaster.setFromCamera(center, camera)
-    hits = raycaster.intersectObjects(to_js(block_meshes))
+    if e.button not in (0, 2):
+        return
 
-    if hits.length > 0 and hits[0].distance <= CONFIG["reach_distance"]:
+    held_buttons.add(e.button)
 
-        hit = hits[0]
+    if block_action_timer <= 0:
+        perform_block_action(e.button)
+        block_action_timer = 0.18
 
-        bx = int(hit.object.position.x)
-        by = int(hit.object.position.y)
-        bz = int(hit.object.position.z)
 
-        if e.button == 0:
-            remove_block(bx, by, bz)
+def on_mouseup(e):
+    held_buttons.discard(e.button)
 
-        elif e.button == 2:
-            nx = bx + round(hit.face.normal.x)
-            ny = by + round(hit.face.normal.y)
-            nz = bz + round(hit.face.normal.z)
 
-            player_box = get_player_aabb(
-                player["x"],
-                player["y"],
-                player["z"]
-            )
-
-            if not box_intersects_block(player_box, nx, ny, nz):
-                add_block(nx, ny, nz, player["selected_block"])
+def on_window_blur(e):
+    held_buttons.clear()
+    keys.clear()
 
 
 def on_resize(e):
@@ -438,6 +586,8 @@ window.addEventListener("keydown", create_proxy(on_keydown))
 window.addEventListener("keyup", create_proxy(on_keyup))
 window.addEventListener("mousemove", create_proxy(on_mousemove))
 window.addEventListener("mousedown", create_proxy(on_mousedown))
+window.addEventListener("mouseup", create_proxy(on_mouseup))
+window.addEventListener("blur", create_proxy(on_window_blur))
 
 window.addEventListener(
     "contextmenu",
@@ -448,7 +598,7 @@ window.addEventListener("resize", create_proxy(on_resize))
 
 
 # ==========================================
-# 10. PHYSICS
+# 11. PHYSICS
 # ==========================================
 
 def update_physics(dt):
@@ -484,7 +634,7 @@ def update_physics(dt):
         dx = (dx / length) * speed
         dz = (dz / length) * speed
 
-    # Horizontal collision
+    # Horizontal collision.
     if not collides_with_world(
         player["x"] + dx,
         player["y"],
@@ -499,15 +649,13 @@ def update_physics(dt):
     ):
         player["z"] += dz
 
-    # Jump
+    # Jump.
     if "Space" in keys and player["grounded"]:
         player["vy"] = CONFIG["jump_force"] * 60
         player["grounded"] = False
 
-    # Convert gravity to blocks per second squared.
     gravity = CONFIG["gravity"] * 3600
 
-    # Calculate vertical movement using elapsed time.
     dy = (
         player["vy"] * dt
         - 0.5 * gravity * dt * dt
@@ -515,7 +663,7 @@ def update_physics(dt):
 
     next_y = player["y"] + dy
 
-    # Vertical collision
+    # Vertical collision.
     if not collides_with_world(
         player["x"],
         next_y,
@@ -541,7 +689,7 @@ def update_physics(dt):
 
         player["vy"] = 0.0
 
-    # Respawn
+    # Respawn.
     if player["y"] < -15:
         player["x"], player["y"], player["z"] = find_safe_spawn(
             0.0, 5.0, 0.0
@@ -552,14 +700,14 @@ def update_physics(dt):
 
 
 # ==========================================
-# 11. GAME LOOP
+# 12. GAME LOOP
 # ==========================================
 
 previous_timestamp = None
 
 
 def animate(timestamp):
-    global previous_timestamp
+    global previous_timestamp, block_action_timer
 
     if previous_timestamp is None:
         dt = 1 / 60
@@ -567,11 +715,20 @@ def animate(timestamp):
         dt = (timestamp - previous_timestamp) / 1000
 
     previous_timestamp = timestamp
-
-    # Prevent enormous physics steps after a pause.
     dt = min(dt, 0.05)
 
     update_physics(dt)
+
+    # Repeat held actions.
+    if held_buttons:
+        block_action_timer -= dt
+
+        if block_action_timer <= 0:
+            button = 0 if 0 in held_buttons else 2
+            perform_block_action(button)
+            block_action_timer = 0.18
+    else:
+        block_action_timer = 0.0
 
     camera.position.set(
         player["x"],
@@ -582,15 +739,12 @@ def animate(timestamp):
     camera.rotation.y = player["yaw"]
     camera.rotation.x = player["pitch"]
 
-    raycaster.setFromCamera(center, camera)
-    hits = raycaster.intersectObjects(to_js(block_meshes))
+    target = get_targeted_block()
 
-    if hits.length > 0 and hits[0].distance <= CONFIG["reach_distance"]:
-        p = hits[0].object.position
-
-        outline.position.set(p.x, p.y, p.z)
+    if target is not None:
+        hit, bx, by, bz = target
+        outline.position.set(bx, by, bz)
         outline.visible = True
-
     else:
         outline.visible = False
 
