@@ -6,7 +6,7 @@ CONFIG = {
     "jump_force": 0.12,
     "gravity": 0.00575,
     "reach_distance": 6.0,
-    "world_radius": 15,
+    "world_radius": 50,
 }
 
 PLAYER_HALF_W = 0.3
