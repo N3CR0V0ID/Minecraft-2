@@ -92,6 +92,7 @@ grass_top_tex = TEXTURES["grass_top"]
 grass_side_tex = TEXTURES["grass_side"]
 dirt_tex = TEXTURES["dirt"]
 stone_tex = TEXTURES["stone"]
+cobblestone_tex = TEXTURES["cobblestone"]
 
 
 # ==========================================
@@ -129,6 +130,9 @@ MATERIALS = {
 
     "stone": THREE.MeshLambertMaterial.new(
         js_obj({"map": stone_tex})
+    ),
+    "cobblestone": THREE.MeshLambertMaterial.new(
+    js_obj({"map": cobblestone_tex})
     ),
 }
 
