@@ -479,7 +479,7 @@ hotbar_blocks = [
 hotbar_icons = {
     "grass": "textures/grass_top.png",
     "dirt": "textures/dirt.png",
-    "stone": "textures/stone.png"
+    "stone": "textures/stone.png",
     "cobblestone": "textures/cobblestone.png"
 }
 
