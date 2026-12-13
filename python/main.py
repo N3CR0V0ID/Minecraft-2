@@ -75,11 +75,21 @@ renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.setPixelRatio(window.devicePixelRatio)
 document.body.appendChild(renderer.domElement)
 
-scene.add(THREE.AmbientLight.new(0xffffff, 0.72))
+ambient = THREE.AmbientLight.new(
+    0xffffff,
+    CONFIG["day_ambient"]
+)
+scene.add(ambient)
 
-sun = THREE.DirectionalLight.new(0xffffff, 0.65)
+sun = THREE.DirectionalLight.new(
+    0xffffff,
+    CONFIG["day_sun"]
+)
 sun.position.set(20, 40, 15)
 scene.add(sun)
+
+# Day/night cycle state.
+day_time = CONFIG["start_time"] % 1.0
 
 
 # ==========================================
@@ -854,7 +864,43 @@ def update_physics(dt):
 
         player["vy"] = 0.0
         player["grounded"] = True
+# ==========================================
+# 11A. DAY/NIGHT CYCLE
+# ==========================================
 
+def update_day_night(dt):
+    global day_time
+
+    day_time = (
+        day_time + dt / CONFIG["day_length"]
+    ) % 1.0
+
+    # Convert time into a sun angle.
+    angle = day_time * math.tau
+
+    sun_height = math.sin(angle)
+
+    # Sun moves around the world.
+    sun.position.set(
+        math.cos(angle) * 40,
+        sun_height * 40,
+        15
+    )
+
+    # Daylight intensity.
+    daylight = max(0.0, sun_height)
+
+    ambient.intensity = (
+        CONFIG["night_ambient"]
+        + (CONFIG["day_ambient"] - CONFIG["night_ambient"])
+        * daylight
+    )
+
+    sun.intensity = (
+        CONFIG["night_sun"]
+        + (CONFIG["day_sun"] - CONFIG["night_sun"])
+        * daylight
+    )
 
 # ==========================================
 # 12. GAME LOOP
@@ -874,6 +920,7 @@ def animate(timestamp):
     previous_timestamp = timestamp
     dt = min(dt, 0.05)
 
+    update_day_night(dt)
     update_physics(dt)
 
     # Update coordinates.
