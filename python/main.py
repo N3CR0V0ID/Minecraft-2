@@ -374,8 +374,6 @@ def collides_with_world(px, py, pz):
 # 7. FAST SAFE SPAWN SEARCH
 # ==========================================
 
-
-
 def find_safe_spawn(target_x, target_y, target_z):
     checked = set()
     base_x = round(target_x)
@@ -410,7 +408,6 @@ def find_safe_spawn(target_x, target_y, target_z):
 
     # No columns contained blocks: use exact world spawn.
     return target_x, target_y, target_z
-
 
 
 # ==========================================
@@ -451,10 +448,109 @@ fs_btn = create_ui_element(
 crosshair_el = create_ui_element(
     "img",
     "",
-    "position:fixed; top:50%; left:50%; width:24px; height:24px; transform:translate(-50%,-50%); pointer-events:none; z-index:15; image-rendering:pixelated;"
+    "position:fixed; top:50%; left:50%; width:24px; height:24px; "
+    "transform:translate(-50%,-50%); pointer-events:none; "
+    "z-index:15; image-rendering:pixelated;"
 )
 
 crosshair_el.src = "textures/crosshair.png"
+
+
+# ==========================================
+# 8A. HOTBAR
+# ==========================================
+
+hotbar_blocks = [
+    "grass",
+    "dirt",
+    "stone",
+    None,
+    None,
+    None,
+    None,
+    None,
+    None
+]
+
+hotbar_icons = {
+    "grass": "textures/grass_top.png",
+    "dirt": "textures/dirt.png",
+    "stone": "textures/stone.png"
+}
+
+selected_slot = 0
+
+hotbar_el = create_ui_element(
+    "div",
+    "",
+    "position:fixed; bottom:12px; left:50%; "
+    "transform:translateX(-50%); "
+    "width:546px; height:66px; "
+    "background:url('textures/hotbar.png') "
+    "center/100% 100% no-repeat; "
+    "z-index:20; pointer-events:none;"
+)
+
+hotbar_slots = []
+
+for i, block in enumerate(hotbar_blocks):
+    slot = document.createElement("div")
+
+    slot.style.cssText = (
+        f"position:absolute; left:{i * 60 + 3}px; "
+        "top:3px; width:60px; height:60px; "
+        "display:flex; align-items:center; "
+        "justify-content:center;"
+    )
+
+    if block is not None:
+        icon = document.createElement("img")
+        icon.src = hotbar_icons[block]
+        icon.style.cssText = (
+            "width:48px; height:48px; "
+            "image-rendering:pixelated;"
+        )
+        slot.appendChild(icon)
+
+    hotbar_el.appendChild(slot)
+    hotbar_slots.append(slot)
+
+
+selection_el = document.createElement("img")
+selection_el.src = "textures/hotbar_selection.png"
+selection_el.style.cssText = (
+    "position:absolute; width:72px; height:69px; "
+    "top:-1px; left:-1px; "
+    "image-rendering:pixelated; pointer-events:none;"
+)
+hotbar_el.appendChild(selection_el)
+
+
+def select_hotbar_slot(index):
+    global selected_slot
+
+    selected_slot = index
+    player["selected_block"] = hotbar_blocks[index]
+
+    selection_el.style.left = f"{index * 60 - 1}px"
+
+
+select_hotbar_slot(0)
+
+
+# ==========================================
+# 8B. COORDINATES
+# ==========================================
+
+coords_el = create_ui_element(
+    "div",
+    "",
+    "position:fixed; top:60px; left:14px; "
+    "color:white; background:rgba(0,0,0,0.55); "
+    "padding:8px 12px; border-radius:6px; "
+    "font-size:14px; font-family:monospace; "
+    "z-index:10; pointer-events:none;"
+)
 
 
 # ==========================================
@@ -477,6 +573,17 @@ def on_fullscreen_change(event):
 
 def on_keydown(e):
     keys.add(e.code)
+
+    # Hotbar selection.
+    if e.code.startswith("Digit"):
+        number = int(e.code[5:])
+        if 1 <= number <= 9:
+            select_hotbar_slot(number - 1)
+
+    elif e.code.startswith("Numpad"):
+        number = int(e.code[6:])
+        if 1 <= number <= 9:
+            select_hotbar_slot(number - 1)
 
     if e.key.lower() == "f" and not e.repeat:
         toggle_fullscreen()
@@ -548,6 +655,9 @@ def perform_block_action(button):
         remove_block(bx, by, bz)
 
     elif button == 2:
+        if player["selected_block"] is None:
+            return
+
         nx = bx + round(hit.face.normal.x)
         ny = by + round(hit.face.normal.y)
         nz = bz + round(hit.face.normal.z)
@@ -747,6 +857,15 @@ def animate(timestamp):
     dt = min(dt, 0.05)
 
     update_physics(dt)
+
+    # Update coordinates.
+    feet_y = player["y"] - EYE_HEIGHT
+
+    coords_el.textContent = (
+        f"XYZ: {math.floor(player['x'])}, "
+        f"{math.floor(feet_y)}, "
+        f"{math.floor(player['z'])}"
+    )
 
     # Repeat held actions.
     if held_buttons:
