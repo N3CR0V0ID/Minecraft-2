@@ -536,7 +536,17 @@ def select_hotbar_slot(index):
 
 
 select_hotbar_slot(0)
+def on_wheel(e):
+    e.preventDefault()
 
+    if e.deltaY > 0:
+        # Scroll down: previous slot.
+        new_slot = (selected_slot + 1) % 9
+    else:
+        # Scroll up: next slot.
+        new_slot = (selected_slot - 1) % 9
+
+    select_hotbar_slot(new_slot)
 
 # ==========================================
 # 8B. COORDINATES
@@ -608,7 +618,11 @@ def on_mousemove(e):
 
 raycaster = THREE.Raycaster.new()
 center = THREE.Vector2.new(0, 0)
-
+window.addEventListener(
+    "wheel",
+    create_proxy(on_wheel),
+    js_obj({"passive": False})
+)
 
 # ==========================================
 # 10. BLOCK TARGETING & ACTIONS
