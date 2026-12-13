@@ -374,71 +374,42 @@ def collides_with_world(px, py, pz):
 # ==========================================
 
 
+
 def find_safe_spawn(target_x, target_y, target_z):
-    best = None
-    best_distance = float("inf")
+    checked = set()
+    base_x = round(target_x)
+    base_z = round(target_z)
 
-    # Search around the target, including half-block positions.
-    for dx in range(-12, 13):
-        for dz in range(-12, 13):
-            x = target_x + dx * 0.5
-            z = target_z + dz * 0.5
+    # There are exactly 317 integer positions in this circle.
+    while len(checked) < 317:
+        dx = random.randint(-10, 10)
+        dz = random.randint(-10, 10)
 
-            min_x = x - PLAYER_HALF_W
-            max_x = x + PLAYER_HALF_W
-            min_z = z - PLAYER_HALF_W
-            max_z = z + PLAYER_HALF_W
+        # Reject positions outside the radius.
+        if dx * dx + dz * dz > 100:
+            continue
 
-            # Find possible floor blocks under the player's footprint.
-            possible_floors = set()
+        # Never check the same column twice.
+        if (dx, dz) in checked:
+            continue
 
-            for bx in range(
-                math.floor(min_x + 0.5),
-                math.floor(max_x + 0.5) + 1
-            ):
-                for bz in range(
-                    math.floor(min_z + 0.5),
-                    math.floor(max_z + 0.5) + 1
-                ):
-                    top = column_tops.get((bx, bz))
+        checked.add((dx, dz))
 
-                    if top is not None:
-                        possible_floors.add(top)
+        x = base_x + dx
+        z = base_z + dz
 
-            # Check candidate floors, not just the highest one.
-            for floor_y in range(-128, 129):
-                if not any(
-                    (bx, floor_y, bz) in world_blocks
-                    for bx in range(
-                        math.floor(min_x + 0.5),
-                        math.floor(max_x + 0.5) + 1
-                    )
-                    for bz in range(
-                        math.floor(min_z + 0.5),
-                        math.floor(max_z + 0.5) + 1
-                    )
-                ):
-                    continue
+        top = column_tops.get((x, z))
 
-                y = floor_y + 0.501 + EYE_HEIGHT
+        if top is not None:
+            return (
+                x,
+                top + 0.5 + EYE_HEIGHT,
+                z
+            )
 
-                if collides_with_world(x, y, z):
-                    continue
+    # No columns contained blocks: use exact world spawn.
+    return target_x, target_y, target_z
 
-                distance = (
-                    (x - target_x) ** 2
-                    + (y - target_y) ** 2
-                    + (z - target_z) ** 2
-                )
-
-                if distance < best_distance:
-                    best_distance = distance
-                    best = (x, y, z)
-
-    if best is None:
-        return target_x, target_y + 10.0, target_z
-
-    return best
 
 
 # ==========================================
