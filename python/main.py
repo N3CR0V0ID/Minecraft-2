@@ -540,13 +540,9 @@ def on_wheel(e):
     e.preventDefault()
 
     if e.deltaY > 0:
-        # Scroll down: previous slot.
-        new_slot = (selected_slot + 1) % 9
-    else:
-        # Scroll up: next slot.
-        new_slot = (selected_slot - 1) % 9
-
-    select_hotbar_slot(new_slot)
+        select_hotbar_slot((selected_slot + 1) % 9)
+    elif e.deltaY < 0:
+        select_hotbar_slot((selected_slot - 1) % 9)
 
 # ==========================================
 # 8B. COORDINATES
@@ -621,9 +617,11 @@ center = THREE.Vector2.new(0, 0)
 
 wheel_proxy = create_proxy(on_wheel)
 
-window.addEventListener(
+document.addEventListener(
     "wheel",
-    wheel_proxy
+    wheel_proxy,
+    js_obj({"passive": False})
+)
 )
 
 # ==========================================
