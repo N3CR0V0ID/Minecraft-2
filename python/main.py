@@ -618,10 +618,12 @@ def on_mousemove(e):
 
 raycaster = THREE.Raycaster.new()
 center = THREE.Vector2.new(0, 0)
+
+wheel_proxy = create_proxy(on_wheel)
+
 window.addEventListener(
     "wheel",
-    create_proxy(on_wheel),
-    js_obj({"passive": False})
+    wheel_proxy
 )
 
 # ==========================================
