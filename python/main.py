@@ -11,6 +11,7 @@ from core.config import (
 )
 
 from world.textures import load_textures
+from world.generation import generate_world_blocks
 
 THREE = window.THREE
 
@@ -87,24 +88,35 @@ stone_tex = TEXTURES["stone"]
 
 MATERIALS = {
     "grass": to_js([
-        THREE.MeshLambertMaterial.new(
-        js_obj({
-        "map": grass_top_tex,
-        "color": 0x91BD59
-        })
-    ),
+        # Right side
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
+
+        # Left side
         THREE.MeshLambertMaterial.new(
-            js_obj({"map": grass_top_tex})
+            js_obj({"map": grass_side_tex})
         ),
+
+        # Top (biome tint)
+        THREE.MeshLambertMaterial.new(
+            js_obj({
+                "map": grass_top_tex,
+                "color": 0x91BD59
+            })
+        ),
+
+        # Bottom
         THREE.MeshLambertMaterial.new(
             js_obj({"map": dirt_tex})
         ),
+
+        # Front
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
+
+        # Back
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
@@ -149,28 +161,14 @@ def remove_block(x, y, z):
         block_meshes.remove(cube)
 
 
-r = CONFIG["world_radius"]
-
-for x in range(-r, r):
-    for z in range(-r, r):
-
-        h = round(
-            math.sin(x * 0.35) * 1.8
-            + math.cos(z * 0.35) * 1.8
-        )
-
-        for y in range(-3, h + 1):
-
-            if y == h:
-                add_block(x, y, z, "grass")
-
-            elif y >= h - 2:
-                add_block(x, y, z, "dirt")
-
-            else:
-                add_block(x, y, z, "stone")
+# Generate terrain using the new noise generator.
+for x, y, z, block_type in generate_world_blocks(
+    CONFIG["world_radius"]
+):
+    add_block(x, y, z, block_type)
 
 
+# Block selection outline
 edges = THREE.EdgesGeometry.new(
     THREE.BoxGeometry.new(1.005, 1.005, 1.005)
 )
@@ -230,7 +228,6 @@ def collides_with_world(px, py, pz):
                 math.floor(min_z + 0.5),
                 math.floor(max_z + 0.5) + 1
             ):
-
                 if (
                     (bx, by, bz) in world_blocks
                     and box_intersects_block(aabb, bx, by, bz)
@@ -244,11 +241,9 @@ def collides_with_world(px, py, pz):
 # 7. SAFE SPAWN SEARCH
 # ==========================================
 
-
 def find_safe_spawn(target_x, target_y, target_z):
     candidates = []
 
-    # Search nearby horizontal positions.
     for dx in range(-12, 13):
         for dz in range(-12, 13):
 
@@ -260,7 +255,6 @@ def find_safe_spawn(target_x, target_y, target_z):
             min_z = z - PLAYER_HALF_W
             max_z = z + PLAYER_HALF_W
 
-            # Check every block that actually overlaps the footprint.
             for (bx, by, bz) in world_blocks:
 
                 overlaps_x = (
@@ -276,14 +270,11 @@ def find_safe_spawn(target_x, target_y, target_z):
                 if not overlaps_x or not overlaps_z:
                     continue
 
-                # Position directly above this individual block.
                 y = by + 0.5 + 0.001 + EYE_HEIGHT
 
-                # Reject positions intersecting any block.
                 if collides_with_world(x, y, z):
                     continue
 
-                # Measure distance from the intended spawn.
                 distance = (
                     (x - target_x) ** 2
                     + (y - target_y) ** 2
@@ -299,7 +290,6 @@ def find_safe_spawn(target_x, target_y, target_z):
 
     _, x, y, z = candidates[0]
     return x, y, z
-
 
 
 # ==========================================
@@ -461,7 +451,6 @@ window.addEventListener("resize", create_proxy(on_resize))
 # 10. PHYSICS
 # ==========================================
 
-
 def update_physics(dt):
     speed = CONFIG["walk_speed"] * 60 * dt
 
@@ -560,8 +549,6 @@ def update_physics(dt):
 
         player["vy"] = 0.0
         player["grounded"] = False
-
-
 
 
 # ==========================================
