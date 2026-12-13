@@ -21,6 +21,9 @@ def js_obj(py_dict):
     return to_js(py_dict, dict_converter=window.Object.fromEntries)
 
 
+Block_Action_delay = 0.03
+
+
 # ==========================================
 # 1. GAME STATE
 # ==========================================
@@ -39,6 +42,9 @@ block_action_timer = 0.0
 world_blocks = {}
 chunk_meshes = []
 mesh_blocks = {}
+
+# Highest block in each X/Z column.
+column_tops = {}
 
 
 # ==========================================
@@ -219,6 +225,14 @@ def add_block(x, y, z, b_type):
 
     world_blocks[position] = b_type
 
+    # Update the column height.
+    column_key = (position[0], position[2])
+
+    current_top = column_tops.get(column_key)
+
+    if current_top is None or position[1] > current_top:
+        column_tops[column_key] = position[1]
+
     cx, cz = chunk_coords(
         position[0],
         position[2],
@@ -235,6 +249,23 @@ def remove_block(x, y, z):
         return
 
     del world_blocks[position]
+
+    # Update the column height if the top block was removed.
+    column_key = (position[0], position[2])
+
+    if column_tops.get(column_key) == position[1]:
+        new_top = None
+
+        # Search downwards for the next remaining block.
+        for check_y in range(position[1] - 1, -129, -1):
+            if (position[0], check_y, position[2]) in world_blocks:
+                new_top = check_y
+                break
+
+        if new_top is None:
+            column_tops.pop(column_key, None)
+        else:
+            column_tops[column_key] = new_top
 
     cx, cz = chunk_coords(
         position[0],
@@ -257,6 +288,15 @@ for x, y, z, block_type in generate_world_blocks(
     world_blocks[(x, y, z)] = block_type
 
 
+# Build the height map once after terrain generation.
+for (x, y, z) in world_blocks:
+    key = (x, z)
+
+    if key not in column_tops or y > column_tops[key]:
+        column_tops[key] = y
+
+
+# Build initial chunks.
 rebuild_chunks()
 
 
@@ -330,11 +370,12 @@ def collides_with_world(px, py, pz):
 
 
 # ==========================================
-# 7. SAFE SPAWN SEARCH
+# 7. FAST SAFE SPAWN SEARCH
 # ==========================================
 
 def find_safe_spawn(target_x, target_y, target_z):
-    candidates = []
+    best = None
+    best_distance = float("inf")
 
     for dx in range(-12, 13):
         for dz in range(-12, 13):
@@ -347,41 +388,46 @@ def find_safe_spawn(target_x, target_y, target_z):
             min_z = z - PLAYER_HALF_W
             max_z = z + PLAYER_HALF_W
 
-            for (bx, by, bz) in world_blocks:
+            # Find the highest terrain underneath the player.
+            highest = None
 
-                overlaps_x = (
-                    max_x > bx - 0.5
-                    and min_x < bx + 0.5
-                )
+            for bx in range(
+                math.floor(min_x + 0.5),
+                math.floor(max_x + 0.5) + 1
+            ):
+                for bz in range(
+                    math.floor(min_z + 0.5),
+                    math.floor(max_z + 0.5) + 1
+                ):
+                    top = column_tops.get((bx, bz))
 
-                overlaps_z = (
-                    max_z > bz - 0.5
-                    and min_z < bz + 0.5
-                )
+                    if top is not None:
+                        if highest is None or top > highest:
+                            highest = top
 
-                if not overlaps_x or not overlaps_z:
-                    continue
+            if highest is None:
+                continue
 
-                y = by + 0.5 + 0.001 + EYE_HEIGHT
+            # Put the player's feet just above the highest block.
+            y = highest + 0.501 + EYE_HEIGHT
 
-                if collides_with_world(x, y, z):
-                    continue
+            if collides_with_world(x, y, z):
+                continue
 
-                distance = (
-                    (x - target_x) ** 2
-                    + (y - target_y) ** 2
-                    + (z - target_z) ** 2
-                )
+            distance = (
+                (x - target_x) ** 2
+                + (y - target_y) ** 2
+                + (z - target_z) ** 2
+            )
 
-                candidates.append((distance, x, y, z))
+            if distance < best_distance:
+                best_distance = distance
+                best = (x, y, z)
 
-    if not candidates:
+    if best is None:
         return target_x, target_y + 10.0, target_z
 
-    candidates.sort(key=lambda candidate: candidate[0])
-
-    _, x, y, z = candidates[0]
-    return x, y, z
+    return best
 
 
 # ==========================================
@@ -535,7 +581,9 @@ def perform_block_action(button):
             player_box, nx, ny, nz
         ):
             add_block(
-                nx, ny, nz,
+                nx,
+                ny,
+                nz,
                 player["selected_block"]
             )
 
@@ -554,7 +602,7 @@ def on_mousedown(e):
 
     if block_action_timer <= 0:
         perform_block_action(e.button)
-        block_action_timer = 0.18
+        block_action_timer = Block_Action_delay
 
 
 def on_mouseup(e):
@@ -726,7 +774,7 @@ def animate(timestamp):
         if block_action_timer <= 0:
             button = 0 if 0 in held_buttons else 2
             perform_block_action(button)
-            block_action_timer = 0.18
+            block_action_timer = Block_Action_delay
     else:
         block_action_timer = 0.0
 
