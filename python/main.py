@@ -622,7 +622,6 @@ document.addEventListener(
     wheel_proxy,
     js_obj({"passive": False})
 )
-)
 
 # ==========================================
 # 10. BLOCK TARGETING & ACTIONS
