@@ -88,8 +88,11 @@ stone_tex = TEXTURES["stone"]
 MATERIALS = {
     "grass": to_js([
         THREE.MeshLambertMaterial.new(
-            js_obj({"map": grass_side_tex})
-        ),
+        js_obj({
+        "map": grass_top_tex,
+        "color": 0x91BD59
+        })
+    ),
         THREE.MeshLambertMaterial.new(
             js_obj({"map": grass_side_tex})
         ),
