@@ -16,17 +16,6 @@ def build_chunks(
     box_geo,
     THREE
 ):
-    """
-    Build instanced meshes grouped by chunk and block type.
-
-    world_blocks:
-        {(x, y, z): block_type}
-
-    Returns:
-        chunk_meshes: list of Three.js InstancedMeshes
-        mesh_blocks: maps mesh UUIDs to block positions
-    """
-
     grouped = {}
 
     for (x, y, z), block_type in world_blocks.items():
@@ -61,12 +50,7 @@ def build_chunks(
 
         chunk_meshes.append(mesh)
 
-        # Store both positions and their instance indices.
-        mesh_blocks[str(mesh.uuid)] = {
-            "positions": positions,
-            "indices": {
-                pos: i for i, pos in enumerate(positions)
-            }
-        }
+        # Each instance index points to its block coordinate.
+        mesh_blocks[str(mesh.uuid)] = positions
 
     return chunk_meshes, mesh_blocks
