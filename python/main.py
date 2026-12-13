@@ -864,6 +864,7 @@ def update_physics(dt):
 
         player["vy"] = 0.0
         player["grounded"] = True
+
 # ==========================================
 # 11A. DAY/NIGHT CYCLE
 # ==========================================
@@ -875,21 +876,33 @@ def update_day_night(dt):
         day_time + dt / CONFIG["day_length"]
     ) % 1.0
 
-    # Convert time into a sun angle.
-    angle = day_time * math.tau
+    # Day lasts 75% of the cycle.
+    # Night lasts 25%.
+    if day_time < 0.75:
+        daylight = 1.0
 
+        # Sunrise and sunset transitions.
+        if day_time < 0.08:
+            daylight = day_time / 0.08
+        elif day_time > 0.67:
+            daylight = (0.75 - day_time) / 0.08
+
+    else:
+        daylight = 0.0
+
+    daylight = max(0.0, min(1.0, daylight))
+
+    # Sun position.
+    angle = day_time * math.tau
     sun_height = math.sin(angle)
 
-    # Sun moves around the world.
     sun.position.set(
         math.cos(angle) * 40,
-        sun_height * 40,
+        max(0.0, sun_height) * 40,
         15
     )
 
-    # Daylight intensity.
-    daylight = max(0.0, sun_height)
-
+    # Lighting intensity.
     ambient.intensity = (
         CONFIG["night_ambient"]
         + (CONFIG["day_ambient"] - CONFIG["night_ambient"])
