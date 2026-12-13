@@ -17,21 +17,20 @@ def build_chunks(
     THREE
 ):
     """
-    Creates instanced meshes grouped by chunk and block type.
+    Build instanced meshes grouped by chunk and block type.
 
     world_blocks:
         {(x, y, z): block_type}
 
     Returns:
-        chunk_meshes: list of Three.js meshes
-        mesh_blocks: maps mesh UUIDs to their block positions
+        chunk_meshes: list of Three.js InstancedMeshes
+        mesh_blocks: maps mesh UUIDs to block positions
     """
 
     grouped = {}
 
     for (x, y, z), block_type in world_blocks.items():
         cx, cz = chunk_coords(x, z, chunk_size)
-
         key = (cx, cz, block_type)
 
         if key not in grouped:
@@ -60,9 +59,14 @@ def build_chunks(
 
         mesh.instanceMatrix.needsUpdate = True
 
-        scene_mesh = mesh
-        chunk_meshes.append(scene_mesh)
+        chunk_meshes.append(mesh)
 
-        mesh_blocks[mesh.uuid] = positions
+        # Store both positions and their instance indices.
+        mesh_blocks[str(mesh.uuid)] = {
+            "positions": positions,
+            "indices": {
+                pos: i for i, pos in enumerate(positions)
+            }
+        }
 
     return chunk_meshes, mesh_blocks
