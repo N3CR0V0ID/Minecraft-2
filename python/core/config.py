@@ -5,8 +5,9 @@ CONFIG = {
     "walk_speed": 0.08,
     "jump_force": 0.12,
     "gravity": 0.00575,
-    "reach_distance": 6.0,
-    "world_radius": 50,
+    "reach_distance": 4.0,
+    "chunk_size": 16,
+    "world_chunk_radius": 4,
 }
 
 PLAYER_HALF_W = 0.3
