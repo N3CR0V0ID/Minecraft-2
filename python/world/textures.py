@@ -19,4 +19,5 @@ def load_textures():
         "grass_side": load_pixel_texture("textures/grass_side.png"),
         "dirt": load_pixel_texture("textures/dirt.png"),
         "stone": load_pixel_texture("textures/stone.png"),
+        "cobblestone": load_pixel_texture("textures/cobblestone.png"),
     }
