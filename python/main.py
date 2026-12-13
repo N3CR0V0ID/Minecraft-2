@@ -373,13 +373,14 @@ def collides_with_world(px, py, pz):
 # 7. FAST SAFE SPAWN SEARCH
 # ==========================================
 
+
 def find_safe_spawn(target_x, target_y, target_z):
     best = None
     best_distance = float("inf")
 
+    # Search around the target, including half-block positions.
     for dx in range(-12, 13):
         for dz in range(-12, 13):
-
             x = target_x + dx * 0.5
             z = target_z + dz * 0.5
 
@@ -388,8 +389,8 @@ def find_safe_spawn(target_x, target_y, target_z):
             min_z = z - PLAYER_HALF_W
             max_z = z + PLAYER_HALF_W
 
-            # Find the highest terrain underneath the player.
-            highest = None
+            # Find possible floor blocks under the player's footprint.
+            possible_floors = set()
 
             for bx in range(
                 math.floor(min_x + 0.5),
@@ -402,27 +403,37 @@ def find_safe_spawn(target_x, target_y, target_z):
                     top = column_tops.get((bx, bz))
 
                     if top is not None:
-                        if highest is None or top > highest:
-                            highest = top
+                        possible_floors.add(top)
 
-            if highest is None:
-                continue
+            # Check candidate floors, not just the highest one.
+            for floor_y in range(-128, 129):
+                if not any(
+                    (bx, floor_y, bz) in world_blocks
+                    for bx in range(
+                        math.floor(min_x + 0.5),
+                        math.floor(max_x + 0.5) + 1
+                    )
+                    for bz in range(
+                        math.floor(min_z + 0.5),
+                        math.floor(max_z + 0.5) + 1
+                    )
+                ):
+                    continue
 
-            # Put the player's feet just above the highest block.
-            y = highest + 0.501 + EYE_HEIGHT
+                y = floor_y + 0.501 + EYE_HEIGHT
 
-            if collides_with_world(x, y, z):
-                continue
+                if collides_with_world(x, y, z):
+                    continue
 
-            distance = (
-                (x - target_x) ** 2
-                + (y - target_y) ** 2
-                + (z - target_z) ** 2
-            )
+                distance = (
+                    (x - target_x) ** 2
+                    + (y - target_y) ** 2
+                    + (z - target_z) ** 2
+                )
 
-            if distance < best_distance:
-                best_distance = distance
-                best = (x, y, z)
+                if distance < best_distance:
+                    best_distance = distance
+                    best = (x, y, z)
 
     if best is None:
         return target_x, target_y + 10.0, target_z
@@ -739,12 +750,12 @@ def update_physics(dt):
 
     # Respawn.
     if player["y"] < -15:
-        player["x"], player["y"], player["z"] = find_safe_spawn(
-            0.0, 5.0, 0.0
-        )
+    player["x"], player["y"], player["z"] = find_safe_spawn(
+        0.0, 5.0, 0.0
+    )
 
-        player["vy"] = 0.0
-        player["grounded"] = False
+    player["vy"] = 0.0
+    player["grounded"] = True
 
 
 # ==========================================
