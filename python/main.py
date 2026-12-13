@@ -468,7 +468,7 @@ hotbar_blocks = [
     "grass",
     "dirt",
     "stone",
-    cobblestone,
+    "cobblestone",
     None,
     None,
     None,
@@ -480,6 +480,7 @@ hotbar_icons = {
     "grass": "textures/grass_top.png",
     "dirt": "textures/dirt.png",
     "stone": "textures/stone.png"
+    "cobblestone": "textures/cobblestone.png"
 }
 
 selected_slot = 0
