@@ -468,7 +468,7 @@ hotbar_blocks = [
     "grass",
     "dirt",
     "stone",
-    None,
+    cobblestone,
     None,
     None,
     None,
