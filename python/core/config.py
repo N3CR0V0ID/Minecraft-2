@@ -8,7 +8,7 @@ CONFIG = {
     "reach_distance": 4.0,
     "chunk_size": 16,
     "world_chunk_radius": 4,
-    "day_length": 30,       # Seconds per full day
+    "day_length": 40000,       # Seconds per full day
     "start_time": 0.25,       # 0.0 = midnight, 0.25 = sunrise
     "day_ambient": 0.72,
     "night_ambient": 0.12,
