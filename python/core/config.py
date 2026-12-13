@@ -8,6 +8,12 @@ CONFIG = {
     "reach_distance": 4.0,
     "chunk_size": 16,
     "world_chunk_radius": 4,
+    "day_length": 1200,       # Seconds per full day
+    "start_time": 0.25,       # 0.0 = midnight, 0.25 = sunrise
+    "day_ambient": 0.72,
+    "night_ambient": 0.12,
+    "day_sun": 0.65,
+    "night_sun": 0.04,
 }
 
 PLAYER_HALF_W = 0.3
