@@ -2,6 +2,7 @@
 from pyscript import window, document
 from pyodide.ffi import create_proxy, to_js
 import math
+import random
 
 from core.config import (
     CONFIG,
@@ -448,14 +449,12 @@ fs_btn = create_ui_element(
 )
 
 crosshair_el = create_ui_element(
-    "div",
-    "+",
-    "position:fixed; top:50%; left:50%; "
-    "transform:translate(-50%,-50%); "
-    "color:rgba(255,255,255,0.9); font-size:26px; "
-    "font-weight:bold; pointer-events:none; z-index:15; "
-    "text-shadow:1px 1px 2px black;"
+    "img",
+    "",
+    "position:fixed; top:50%; left:50%; width:24px; height:24px; transform:translate(-50%,-50%); pointer-events:none; z-index:15; image-rendering:pixelated;"
 )
+
+crosshair_el.src = "textures/crosshair.png"
 
 
 # ==========================================
