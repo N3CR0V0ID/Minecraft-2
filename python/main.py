@@ -391,6 +391,7 @@ def find_safe_spawn(target_x, target_y, target_z):
     ]
     offsets.sort(key=lambda p: p[0] * p[0] + p[1] * p[1])
 
+    # First pass: find a column with zero neighbor overlap
     for dx, dz in offsets:
         x = base_x + dx
         z = base_z + dz
@@ -401,6 +402,15 @@ def find_safe_spawn(target_x, target_y, target_z):
             spawn_y = top + 0.5 + EYE_HEIGHT + 0.001
             if not collides_with_world(x, spawn_y, z):
                 return (x, spawn_y, z)
+
+    # Second pass: spawn on the closest solid column even if a step is adjacent
+    for dx, dz in offsets:
+        x = base_x + dx
+        z = base_z + dz
+        top = column_tops.get((x, z))
+
+        if top is not None:
+            return (x, top + 0.5 + EYE_HEIGHT + 0.001, z)
 
     return target_x, target_y, target_z
 
