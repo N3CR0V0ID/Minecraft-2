@@ -151,9 +151,6 @@ MATERIALS = {
 # 5. VOXEL WORLD & CHUNKS
 # ==========================================
 
-box_geo = THREE.BoxGeometry.new(1, 1, 1)
-
-
 def rebuild_chunks():
     global chunk_meshes, mesh_blocks
 
