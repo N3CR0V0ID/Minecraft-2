@@ -29,7 +29,7 @@ Block_Action_delay = 0.03
 # ==========================================
 
 player = {
-    "x": 0.0, "y": 5.0, "z": 0.0,
+    "x": 0.0, "y": 6.0, "z": 0.0,
     "vy": 0.0, "yaw": 0.0, "pitch": 0.0,
     "grounded": False,
     "selected_block": "grass",
