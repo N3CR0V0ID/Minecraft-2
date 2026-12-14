@@ -857,59 +857,51 @@ def update_physics(dt):
 # 11A. DAY/NIGHT CYCLE
 # ==========================================
 
+NIGHT_SKY = THREE.Color.new(0x070B19)
+SUNSET_SKY = THREE.Color.new(0xD96B43)
+DAY_SKY = THREE.Color.new(CONFIG["sky_color"])
+
 def update_day_night(dt):
     global day_time
 
-    day_time = (
-        day_time + dt / CONFIG["day_length"]
-    ) % 1.0
+    day_time = (day_time + dt / CONFIG["day_length"]) % 1.0
 
-    # Day lasts 75% of the cycle.
-    # Night lasts 25%.
-    if day_time < 0.75:
-        daylight = 1.0
-
-        # Sunrise and sunset transitions.
-        if day_time < 0.08:
-            daylight = day_time / 0.08
-        elif day_time > 0.67:
-            daylight = (0.75 * day_time) / 0.08
-
-    else:
-        daylight = 0.0
-
-    daylight = max(0.0, min(1.0, daylight))
-
-    # Sun position.
+    # Smooth solar arc: +1.0 at noon (0.25), 0.0 at horizon (0.0 & 0.5), -1.0 at midnight (0.75)
     angle = day_time * math.tau
     sun_height = math.sin(angle)
 
+    # Orbit the sun smoothly around the world
     sun.position.set(
-        math.cos(angle) * 40,
-        max(0.0, sun_height) * 40,
+        math.cos(angle) * 50,
+        sun_height * 50,
         15
     )
 
-    # Lighting intensity.
+    # Smooth twilight fade between sun_height -0.25 (deep night) and +0.25 (full day)
+    daylight = max(0.0, min(1.0, (sun_height + 0.25) / 0.5))
+    # Smoothstep curve eliminates harsh linear snapping
+    daylight = daylight * daylight * (3.0 - 2.0 * daylight)
+
+    # Sun light turns completely off below the horizon so sides darken at night
+    sun_factor = max(0.0, min(1.0, sun_height / 0.2))
+
     ambient.intensity = (
         CONFIG["night_ambient"]
-        + (CONFIG["day_ambient"] - CONFIG["night_ambient"])
-        * daylight
+        + (CONFIG["day_ambient"] - CONFIG["night_ambient"]) * daylight
     )
-
     sun.intensity = (
         CONFIG["night_sun"]
-        + (CONFIG["day_sun"] - CONFIG["night_sun"])
-        * daylight
+        + (CONFIG["day_sun"] - CONFIG["night_sun"]) * sun_factor
     )
-    # Smoothly transition sky and fog colors between night and day
-    night_sky = THREE.Color.new(0x0B1026)
-    day_sky = THREE.Color.new(CONFIG["sky_color"])
-    current_sky = night_sky.clone().lerp(day_sky, daylight)
-    
-    scene.background = current_sky
-    scene.fog.color = current_sky
 
+    # Sky color transitions: Night -> Sunset orange -> Day blue
+    horizon_glow = max(0.0, 1.0 - abs(sun_height) * 4.0)
+    sky_color = NIGHT_SKY.clone().lerp(DAY_SKY, daylight)
+    if horizon_glow > 0:
+        sky_color.lerp(SUNSET_SKY, horizon_glow * 0.45)
+
+    scene.background = sky_color
+    scene.fog.color = sky_color
 # ==========================================
 # 12. GAME LOOP
 # ==========================================
