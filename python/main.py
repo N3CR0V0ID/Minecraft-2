@@ -106,47 +106,38 @@ cobblestone_tex = TEXTURES["cobblestone"]
 
 
 # ==========================================
-# 4. BLOCK MATERIALS
+# 4. BLOCK GEOMETRY (Minecraft Face Shading) & MATERIALS
 # ==========================================
+
+def create_shaded_box():
+    """Creates a 1x1x1 box with Minecraft's directional face brightness."""
+    geo = THREE.BoxGeometry.new(1, 1, 1)
+    # Three.js BoxGeometry face order: [+X (East), -X (West), +Y (Top), -Y (Bottom), +Z (South), -Z (North)]
+    face_shades = [0.6, 0.6, 1.0, 0.5, 0.8, 0.8]
+    colors = []
+    for shade in face_shades:
+        # 4 vertices per face in BoxGeometry
+        for _ in range(4):
+            colors.extend([shade, shade, shade])
+    color_array = window.Float32Array.new(to_js(colors))
+    geo.setAttribute("color", THREE.BufferAttribute.new(color_array, 3))
+    return geo
+
+box_geo = create_shaded_box()
 
 MATERIALS = {
     "grass": to_js([
-        THREE.MeshLambertMaterial.new(
-            js_obj({"map": grass_side_tex})
-        ),
-        THREE.MeshLambertMaterial.new(
-            js_obj({"map": grass_side_tex})
-        ),
-        THREE.MeshLambertMaterial.new(
-            js_obj({
-                "map": grass_top_tex,
-                "color": 0x91BD59
-            })
-        ),
-        THREE.MeshLambertMaterial.new(
-            js_obj({"map": dirt_tex})
-        ),
-        THREE.MeshLambertMaterial.new(
-            js_obj({"map": grass_side_tex})
-        ),
-        THREE.MeshLambertMaterial.new(
-            js_obj({"map": grass_side_tex})
-        ),
+        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": grass_top_tex, "color": 0x91BD59, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": dirt_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": grass_side_tex, "vertexColors": True})),
     ]),
-
-    "dirt": THREE.MeshLambertMaterial.new(
-        js_obj({"map": dirt_tex})
-    ),
-
-    "stone": THREE.MeshLambertMaterial.new(
-        js_obj({"map": stone_tex})
-    ),
-    "cobblestone": THREE.MeshLambertMaterial.new(
-    js_obj({"map": cobblestone_tex})
-    ),
+    "dirt": THREE.MeshLambertMaterial.new(js_obj({"map": dirt_tex, "vertexColors": True})),
+    "stone": THREE.MeshLambertMaterial.new(js_obj({"map": stone_tex, "vertexColors": True})),
+    "cobblestone": THREE.MeshLambertMaterial.new(js_obj({"map": cobblestone_tex, "vertexColors": True})),
 }
-
-
 # ==========================================
 # 5. VOXEL WORLD & CHUNKS
 # ==========================================
