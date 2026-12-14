@@ -1,4 +1,5 @@
 CONFIG = {
+    "seed": 8891999978338849333387588586785884
     "sky_color": 0x78A7FF,
     "fog_near": 18,
     "fog_far": 45,
