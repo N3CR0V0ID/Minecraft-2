@@ -11,7 +11,7 @@ CONFIG = {
     "day_length": 15,       # Seconds per full day
     "start_time": 0.25,       # 0.0 = midnight, 0.25 = sunrise
     "day_ambient": 0.65,
-    "night_ambient": 0.18,
+    "night_ambient": 0.25,
     "day_sun": 0.45,
     "night_sun": 0.0,
 }
