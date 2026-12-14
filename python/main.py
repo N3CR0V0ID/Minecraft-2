@@ -914,6 +914,13 @@ def update_day_night(dt):
         + (CONFIG["day_sun"] - CONFIG["night_sun"])
         * daylight
     )
+    # Smoothly transition sky and fog colors between night and day
+    night_sky = THREE.Color.new(0x0B1026)
+    day_sky = THREE.Color.new(CONFIG["sky_color"])
+    current_sky = night_sky.clone().lerp(day_sky, daylight)
+    
+    scene.background = current_sky
+    scene.fog.color = current_sky
 
 # ==========================================
 # 12. GAME LOOP
