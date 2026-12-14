@@ -21,7 +21,7 @@ def js_obj(py_dict):
     return to_js(py_dict, dict_converter=window.Object.fromEntries)
 
 
-Block_Action_delay = 0.03
+Block_Action_delay = 0.04
 
 
 # ==========================================
@@ -29,7 +29,7 @@ Block_Action_delay = 0.03
 # ==========================================
 
 player = {
-    "x": 0.0, "y": 6.0, "z": 0.0,
+    "x": 0.0, "y": 4.0, "z": 0.0,
     "vy": 0.0, "yaw": 0.0, "pitch": 0.0,
     "grounded": False,
     "selected_block": "grass",
