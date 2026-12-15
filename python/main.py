@@ -379,39 +379,38 @@ def collides_with_world(px, py, pz):
 # ==========================================
 
 def find_safe_spawn(target_x, target_y, target_z):
+    checked = set()
     base_x = round(target_x)
     base_z = round(target_z)
 
-    # Check closest columns first (spiral/ring order out to radius 10)
-    offsets = [
-        (dx, dz)
-        for dx in range(-10, 11)
-        for dz in range(-10, 11)
-        if dx * dx + dz * dz <= 100
-    ]
-    offsets.sort(key=lambda p: p[0] * p[0] + p[1] * p[1])
+    # There are exactly 317 integer positions in this circle.
+    while len(checked) < 317:
+        dx = random.randint(-10, 10)
+        dz = random.randint(-10, 10)
 
-    # First pass: find a column with zero neighbor overlap
-    for dx, dz in offsets:
+        # Reject positions outside the radius.
+        if dx * dx + dz * dz > 100:
+            continue
+
+        # Never check the same column twice.
+        if (dx, dz) in checked:
+            continue
+
+        checked.add((dx, dz))
+
         x = base_x + dx
         z = base_z + dz
+
         top = column_tops.get((x, z))
 
         if top is not None:
-            # +0.001 avoids IEEE-754 float clipping into top + 0.5
-            spawn_y = top + 0.5 + EYE_HEIGHT + 0.001
-            if not collides_with_world(x, spawn_y, z):
-                return (x, spawn_y, z)
+            return (
+                x,
+                top + 0.5 + EYE_HEIGHT,
+                z
+            )
 
-    # Second pass: spawn on the closest solid column even if a step is adjacent
-    for dx, dz in offsets:
-        x = base_x + dx
-        z = base_z + dz
-        top = column_tops.get((x, z))
-
-        if top is not None:
-            return (x, top + 0.5 + EYE_HEIGHT + 0.001, z)
-
+    # No columns contained blocks: use exact world spawn.
     return target_x, target_y, target_z
 
 
