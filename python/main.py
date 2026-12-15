@@ -851,7 +851,7 @@ def on_fullscreen_change(event):
 
 
 def on_keydown(e):
-   if e.code == "Escape" and inventory_open:
+    if e.code == "Escape" and inventory_open:
         e.preventDefault()
         toggle_inventory()
         return
