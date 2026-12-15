@@ -835,7 +835,11 @@ coords_el = create_ui_element(
 def toggle_fullscreen(event=None):
     if not document.fullscreenElement:
         document.documentElement.requestFullscreen()
+        if hasattr(window.navigator, "keyboard"):
+            window.navigator.keyboard.lock(to_js(["Escape"]))
     else:
+        if hasattr(window.navigator, "keyboard"):
+            window.navigator.keyboard.unlock()
         document.exitFullscreen()
 
 
@@ -847,6 +851,11 @@ def on_fullscreen_change(event):
 
 
 def on_keydown(e):
+   if e.code == "Escape" and inventory_open:
+        e.preventDefault()
+        toggle_inventory()
+        return
+
     if e.code == "KeyE" and not e.repeat:
         toggle_inventory()
         return
