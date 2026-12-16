@@ -21,6 +21,16 @@ def js_obj(py_dict):
     return to_js(py_dict, dict_converter=window.Object.fromEntries)
 
 
+def request_pointer_lock_safe():
+    """Requests pointer lock and ignores browser cooldown rejections."""
+    try:
+        promise = renderer.domElement.requestPointerLock()
+        if promise is not None and hasattr(promise, "catch"):
+            promise.catch(create_proxy(lambda err: None))
+    except Exception:
+        pass
+
+
 Block_Action_delay = 0.04
 
 
@@ -102,10 +112,10 @@ grass_side_tex = TEXTURES["grass_side"]
 dirt_tex = TEXTURES["dirt"]
 stone_tex = TEXTURES["stone"]
 cobblestone_tex = TEXTURES["cobblestone"]
-oak_log_top_tex = TEXTURES["oak_log_top"]
-oak_log_tex = TEXTURES["oak_log"]
-oak_planks_tex = TEXTURES["oak_planks"]
-oak_leaves_tex = TEXTURES["oak_leaves"]
+oak_log_top_tex = TEXTURES.get("oak_log_top", stone_tex)
+oak_log_tex = TEXTURES.get("oak_log", dirt_tex)
+oak_planks_tex = TEXTURES.get("oak_planks", dirt_tex)
+oak_leaves_tex = TEXTURES.get("oak_leaves", grass_top_tex)
 
 
 # ==========================================
@@ -816,7 +826,7 @@ def toggle_inventory():
                 craft_grid[i] = None
         update_crafting_recipe()
         inv_overlay.style.display = "none"
-        renderer.domElement.requestPointerLock()
+        request_pointer_lock_safe()
 
     refresh_inventory_ui()
 
@@ -1019,7 +1029,7 @@ def on_mousedown(e):
         return
 
     if document.pointerLockElement != renderer.domElement:
-        renderer.domElement.requestPointerLock()
+        request_pointer_lock_safe()
         return
 
     if e.button not in (0, 2):
