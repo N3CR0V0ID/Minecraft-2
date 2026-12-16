@@ -1,17 +1,34 @@
 <!DOCTYPE html>
-    <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Minecraft 2</title>
-            <link rel="stylesheet" href="style.css">
-            <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
-            <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-        </head>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft 2</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
 <body>
 
     <div id="loading">Loading Minecraft 2 V 1.01075...</div>
+
+    <div id="error-box" style="display:none; position:fixed; inset:20px; background:rgba(20,0,0,0.92); color:#ff6b6b; font-family:monospace; font-size:14px; padding:16px; border:2px solid #ff4444; border-radius:8px; z-index:9999; white-space:pre-wrap; overflow:auto;"></div>
+
+    <script>
+        function showError(msg) {
+            const box = document.getElementById("error-box");
+            box.style.display = "block";
+            box.textContent += msg + "\n\n";
+        }
+        const origError = console.error;
+        console.error = function(...args) {
+            origError.apply(console, args);
+            showError(args.map(a => (a && a.stack) ? a.stack : String(a)).join(" "));
+        };
+        window.addEventListener("error", (e) => showError(e.message || e.error));
+        window.addEventListener("unhandledrejection", (e) => showError(e.reason));
+    </script>
 
     <py-config>
     [files]
@@ -20,16 +37,7 @@
     "./python/world/generation.py" = "./world/generation.py"
     "./python/world/chunks.py" = "./world/chunks.py"
     </py-config>
-    <div id="error-box" style="display:none; position:fixed; inset:20px; background:rgba(20,0,0,0.92); color:#ff6b6b; font-family:monospace; font-size:14px; padding:16px; border:2px solid #ff4444; border-radius:8px; z-index:9999; white-space:pre-wrap; overflow:auto;"></div>
-<script>
-  function showError(msg) {
-    const box = document.getElementById("error-box");
-    box.style.display = "block";
-    box.textContent += msg + "\n\n";
-  }
-  window.addEventListener("error", (e) => showError(e.message || e.error));
-  window.addEventListener("unhandledrejection", (e) => showError(e.reason));
-</script>
+
     <script type="py" src="python/main.py"></script>
 
 </body>
