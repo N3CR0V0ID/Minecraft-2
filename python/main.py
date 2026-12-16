@@ -102,6 +102,10 @@ grass_side_tex = TEXTURES["grass_side"]
 dirt_tex = TEXTURES["dirt"]
 stone_tex = TEXTURES["stone"]
 cobblestone_tex = TEXTURES["cobblestone"]
+oak_log_top_tex = TEXTURES["oak_log_top"]
+oak_log_tex = TEXTURES["oak_log"]
+oak_planks_tex = TEXTURES["oak_planks"]
+oak_leaves_tex = TEXTURES["oak_leaves"]
 
 
 # ==========================================
@@ -137,6 +141,21 @@ MATERIALS = {
     "dirt": THREE.MeshLambertMaterial.new(js_obj({"map": dirt_tex, "vertexColors": True})),
     "stone": THREE.MeshLambertMaterial.new(js_obj({"map": stone_tex, "vertexColors": True})),
     "cobblestone": THREE.MeshLambertMaterial.new(js_obj({"map": cobblestone_tex, "vertexColors": True})),
+    "oak_log": to_js([
+        THREE.MeshLambertMaterial.new(js_obj({"map": oak_log_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": oak_log_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": oak_log_top_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": oak_log_top_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": oak_log_tex, "vertexColors": True})),
+        THREE.MeshLambertMaterial.new(js_obj({"map": oak_log_tex, "vertexColors": True})),
+    ]),
+    "oak_planks": THREE.MeshLambertMaterial.new(js_obj({"map": oak_planks_tex, "vertexColors": True})),
+    "oak_leaves": THREE.MeshLambertMaterial.new(js_obj({
+        "map": oak_leaves_tex,
+        "color": 0x48B518,
+        "alphaTest": 0.5,
+        "vertexColors": True,
+    })),
 }
 
 
@@ -474,6 +493,9 @@ ITEM_ICONS = {
     "dirt": "textures/dirt.png",
     "stone": "textures/stone.png",
     "cobblestone": "textures/cobblestone.png",
+    "oak_log": "textures/oak_log.png",
+    "oak_planks": "textures/oak_planks.png",
+    "oak_leaves": "textures/oak_leaves.png",
 }
 
 MAX_STACK = 64
@@ -530,16 +552,22 @@ def consume_selected_item():
 
 
 def update_crafting_recipe():
-    """Checks 2x2 crafting grid: 4 stone (1 in each slot) -> 4 grass."""
+    """Checks 2x2 crafting grid recipes."""
     global craft_output
-    if all(s is not None and s["item"] == "stone" and s["count"] >= 1 for s in craft_grid):
+    filled = [s for s in craft_grid if s is not None]
+
+    # 1 Oak Log anywhere in the 2x2 grid -> 4 Oak Planks
+    if len(filled) == 1 and filled[0]["item"] == "oak_log" and filled[0]["count"] >= 1:
+        craft_output = {"item": "oak_planks", "count": 4}
+    # 4 Stone (1 in each slot) -> 4 Grass
+    elif len(filled) == 4 and all(s["item"] == "stone" and s["count"] >= 1 for s in filled):
         craft_output = {"item": "grass", "count": 4}
     else:
         craft_output = None
 
 
 def craft_one():
-    """Consumes 1 stone from each of the 4 crafting slots and gives 4 grass."""
+    """Consumes 1 item from each occupied crafting slot and puts result on cursor."""
     global cursor_item
     if craft_output is None:
         return
@@ -555,9 +583,10 @@ def craft_one():
         return
 
     for i in range(4):
-        craft_grid[i]["count"] -= 1
-        if craft_grid[i]["count"] <= 0:
-            craft_grid[i] = None
+        if craft_grid[i] is not None:
+            craft_grid[i]["count"] -= 1
+            if craft_grid[i]["count"] <= 0:
+                craft_grid[i] = None
 
     update_crafting_recipe()
     refresh_inventory_ui()
@@ -835,11 +864,7 @@ coords_el = create_ui_element(
 def toggle_fullscreen(event=None):
     if not document.fullscreenElement:
         document.documentElement.requestFullscreen()
-        if hasattr(window.navigator, "keyboard"):
-            window.navigator.keyboard.lock(to_js(["Escape"]))
     else:
-        if hasattr(window.navigator, "keyboard"):
-            window.navigator.keyboard.unlock()
         document.exitFullscreen()
 
 
@@ -851,7 +876,7 @@ def on_fullscreen_change(event):
 
 
 def on_keydown(e):
-    if e.code == "Escape" and inventory_open:
+    if (e.key == "Escape" or e.code == "Escape") and inventory_open:
         e.preventDefault()
         toggle_inventory()
         return
