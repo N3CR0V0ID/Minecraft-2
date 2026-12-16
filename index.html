@@ -20,7 +20,16 @@
     "./python/world/generation.py" = "./world/generation.py"
     "./python/world/chunks.py" = "./world/chunks.py"
     </py-config>
-
+    <div id="error-box" style="display:none; position:fixed; inset:20px; background:rgba(20,0,0,0.92); color:#ff6b6b; font-family:monospace; font-size:14px; padding:16px; border:2px solid #ff4444; border-radius:8px; z-index:9999; white-space:pre-wrap; overflow:auto;"></div>
+<script>
+  function showError(msg) {
+    const box = document.getElementById("error-box");
+    box.style.display = "block";
+    box.textContent += msg + "\n\n";
+  }
+  window.addEventListener("error", (e) => showError(e.message || e.error));
+  window.addEventListener("unhandledrejection", (e) => showError(e.reason));
+</script>
     <script type="py" src="python/main.py"></script>
 
 </body>
