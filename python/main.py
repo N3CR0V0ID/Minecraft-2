@@ -516,9 +516,9 @@ inventory[0] = {"item": "grass", "count": 16}
 inventory[1] = {"item": "dirt", "count": 16}
 inventory[2] = {"item": "stone", "count": 16}
 inventory[3] = {"item": "cobblestone", "count": 16}
-invintory[4] = {"item": "oak_log", "count": 32}
-invintory[5] = {"item": "oak_planks", "count": 64}
-invintory[6] = {"item": "oak_leaves", "count: 64}
+inventory[4] = {"item": "oak_log", "count": 32}
+inventory[5] = {"item": "oak_planks", "count": 64}
+inventory[6] = {"item": "oak_leaves", "count": 64}
 
 craft_grid = [None, None, None, None]  # 2x2 crafting slots
 craft_output = None
