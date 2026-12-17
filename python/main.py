@@ -562,9 +562,6 @@ def update_crafting_recipe():
     # 1 Oak Log anywhere in the 2x2 grid -> 4 Oak Planks
     if len(filled) == 1 and filled[0]["item"] == "oak_log" and filled[0]["count"] >= 1:
         craft_output = {"item": "oak_planks", "count": 4}
-    # 4 Stone (1 in each slot) -> 4 Grass
-    elif len(filled) == 4 and all(s["item"] == "stone" and s["count"] >= 1 for s in filled):
-        craft_output = {"item": "grass", "count": 4}
     else:
         craft_output = None
 
