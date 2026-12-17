@@ -21,16 +21,6 @@ def js_obj(py_dict):
     return to_js(py_dict, dict_converter=window.Object.fromEntries)
 
 
-def request_pointer_lock_safe():
-    """Requests pointer lock and ignores browser cooldown rejections."""
-    try:
-        promise = renderer.domElement.requestPointerLock()
-        if promise is not None and hasattr(promise, "catch"):
-            promise.catch(create_proxy(lambda err: None))
-    except Exception:
-        pass
-
-
 Block_Action_delay = 0.04
 
 
@@ -829,7 +819,7 @@ def toggle_inventory():
                 craft_grid[i] = None
         update_crafting_recipe()
         inv_overlay.style.display = "none"
-        request_pointer_lock_safe()
+        renderer.domElement.requestPointerLock()
 
     refresh_inventory_ui()
 
@@ -877,7 +867,11 @@ coords_el = create_ui_element(
 def toggle_fullscreen(event=None):
     if not document.fullscreenElement:
         document.documentElement.requestFullscreen()
+        if hasattr(window.navigator, "keyboard"):
+            window.navigator.keyboard.lock(to_js(["Escape"]))
     else:
+        if hasattr(window.navigator, "keyboard"):
+            window.navigator.keyboard.unlock()
         document.exitFullscreen()
 
 
@@ -889,7 +883,7 @@ def on_fullscreen_change(event):
 
 
 def on_keydown(e):
-    if (e.key == "Escape" or e.code == "Escape") and inventory_open:
+    if e.code == "Escape" and inventory_open:
         e.preventDefault()
         toggle_inventory()
         return
@@ -1032,7 +1026,7 @@ def on_mousedown(e):
         return
 
     if document.pointerLockElement != renderer.domElement:
-        request_pointer_lock_safe()
+        renderer.domElement.requestPointerLock()
         return
 
     if e.button not in (0, 2):
