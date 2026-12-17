@@ -1157,27 +1157,25 @@ def update_physics(dt):
 
     else:
         if player["vy"] < 0:
+            # Falling into the floor: snap feet to top of the block below.
             feet_y = player["y"] - EYE_HEIGHT
-
-            ground_block_y = math.floor(
-                feet_y + dy + 0.5
-            )
-
-            player["y"] = (
-                ground_block_y + 0.5 + EYE_HEIGHT
-            )
-
+            ground_block_y = math.floor(feet_y + dy + 0.5)
+            player["y"] = ground_block_y + 0.5 + EYE_HEIGHT
             player["grounded"] = True
+        else:
+            # Moving up into a ceiling: stop upward momentum only.
+            player["vy"] = 0.0
 
         player["vy"] = 0.0
 
-        # If we bonked our head while jumping, check if we are still standing on ground
-        if not player["grounded"] and collides_with_world(
-            player["x"],
-            player["y"] - 0.05,
-            player["z"]
-        ):
-            player["grounded"] = True
+    # Always allow jumping if feet are resting on a block (within 0.05 tolerance).
+    if collides_with_world(
+        player["x"],
+        player["y"] - 0.05,
+        player["z"]
+    ):
+        player["grounded"] = True
+        
     # Respawn.
     if player["y"] < -15:
         player["x"], player["y"], player["z"] = find_safe_spawn(
