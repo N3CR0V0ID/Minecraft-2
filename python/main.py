@@ -1171,6 +1171,13 @@ def update_physics(dt):
 
         player["vy"] = 0.0
 
+        # If we bonked our head while jumping, check if we are still standing on ground
+        if not player["grounded"] and collides_with_world(
+            player["x"],
+            player["y"] - 0.05,
+            player["z"]
+        ):
+            player["grounded"] = True
     # Respawn.
     if player["y"] < -15:
         player["x"], player["y"], player["z"] = find_safe_spawn(
