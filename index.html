@@ -5,15 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft 2</title>
 
-    <!-- Pinned PyScript version -->
-    <link
-        rel="stylesheet"
-        href="https://pyscript.net/releases/2024.11.1/core.css"
-    >
-    <script
-        type="module"
-        src="https://pyscript.net/releases/2024.11.1/core.js"
-    ></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- PyScript 2024.11.1 -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
 
     <script>
         const CACHE_BUST = Date.now();
@@ -40,10 +37,12 @@
             box.textContent += String(msg) + "\n\n";
         }
 
-        // Preserve normal console output while showing errors in-game.
+        // Preserve normal console output while displaying errors in-game.
         const origError = console.error;
+
         console.error = function(...args) {
             origError.apply(console, args);
+
             showError(
                 args.map(a => (a && a.stack) ? a.stack : String(a)).join(" ")
             );
@@ -57,8 +56,20 @@
             showError(e.reason || "Unhandled promise rejection");
         });
 
-        // Configure Python files before loading main.py.
+        // Check that Three.js loaded before starting Python.
+        if (!window.THREE) {
+            showError(
+                "Three.js r128 did not load. Check the network connection or CDN request."
+            );
+
+            throw new Error(
+                "window.THREE is unavailable; Python game startup cancelled."
+            );
+        }
+
+        // Configure Python files.
         const pyConfig = document.createElement("py-config");
+
         pyConfig.textContent = `
 [files]
 "./python/core/config.py?v=${CACHE_BUST}" = "./core/config.py"
@@ -66,12 +77,15 @@
 "./python/world/generation.py?v=${CACHE_BUST}" = "./world/generation.py"
 "./python/world/chunks.py?v=${CACHE_BUST}" = "./world/chunks.py"
         `;
+
         document.body.appendChild(pyConfig);
 
-        // Load the game.
+        // Load Minecraft 2.
         const pyScript = document.createElement("script");
+
         pyScript.type = "py";
         pyScript.src = `python/main.py?v=${CACHE_BUST}`;
+
         document.body.appendChild(pyScript);
     </script>
 
