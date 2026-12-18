@@ -10,7 +10,8 @@ from core.config import (
     EYE_HEIGHT
 )
 
-from world.textures import load_texturesfrom pyscript import window, document
+from world.textures import load_texturesfrom pyscript 
+import window, document
 from pyodide.ffi import create_proxy, to_js
 import math
 import random
