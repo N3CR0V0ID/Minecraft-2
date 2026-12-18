@@ -481,18 +481,18 @@ def get_floor_support_y(px, py, pz, crouching=None, tolerance=0.10):
     return None
 
 
-def has_ground_support(px, py, pz):
-    """Return True while at least 25% of the crouching footprint is supported."""
+def get_ground_support_fraction(px, py, pz):
+    """Return the fraction of the player's footprint supported at floor level."""
     support_y = get_floor_support_y(px, py, pz)
     if support_y is None:
-        return False
+        return 0.0
 
     aabb = get_player_aabb(px, py, pz)
     min_x, max_x, _, _, min_z, max_z = aabb
 
     footprint_area = (max_x - min_x) * (max_z - min_z)
     if footprint_area <= 0:
-        return False
+        return 0.0
 
     # Only inspect block columns beneath the player's small footprint.
     # This is a local lookup, not a scan through the world.
@@ -517,8 +517,15 @@ def has_ground_support(px, py, pz):
             if overlap_z > 0:
                 supported_area += overlap_x * overlap_z
 
-    supported_fraction = supported_area / footprint_area
-    return supported_fraction >= CROUCH_MIN_SUPPORT_FRACTION
+    return max(0.0, min(1.0, supported_area / footprint_area))
+
+
+def has_ground_support(px, py, pz):
+    """Return True when at least the configured footprint fraction is supported."""
+    return (
+        get_ground_support_fraction(px, py, pz)
+        >= CROUCH_MIN_SUPPORT_FRACTION
+    )
 
 
 # ==========================================
@@ -1422,9 +1429,23 @@ def update_physics(dt):
                 break
 
             if player["crouching"] and player["grounded"]:
-                if not has_ground_support(
+                current_support = get_ground_support_fraction(
+                    player["x"], player["y"], player["z"]
+                )
+                candidate_support = get_ground_support_fraction(
                     candidate_x, player["y"], candidate_z
-                ):
+                )
+
+                # Stop when moving farther over an edge would leave too little
+                # support. If already below the limit, still allow movement
+                # that increases support so the player can retreat to safety.
+                below_limit = (
+                    candidate_support < CROUCH_MIN_SUPPORT_FRACTION
+                )
+                moving_toward_edge = (
+                    candidate_support <= current_support + 0.000001
+                )
+                if below_limit and moving_toward_edge:
                     break
 
             player["x"] = candidate_x
@@ -1435,8 +1456,8 @@ def update_physics(dt):
     move_axis("z", dz)
 
     # Walking off a ledge while not crouching starts a fall immediately.
-    # While crouching, movement is limited until at least 25% of the footprint
-    # remains supported by blocks at the current floor height.
+    # While crouching, movement stops before support drops below the configured
+    # fraction, but the player can always move back toward safer ground.
     if player["grounded"] and player["vy"] <= 0:
         support_y = get_floor_support_y(
             player["x"], player["y"], player["z"]
