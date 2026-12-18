@@ -857,6 +857,17 @@ coords_el = create_ui_element(
 )
 
 
+fps_el = create_ui_element(
+    "div",
+    "FPS: -- | SPF: -- ms",
+    "position:fixed; top:105px; left:14px; "
+    "color:white; background:rgba(0,0,0,0.55); "
+    "padding:8px 12px; border-radius:6px; "
+    "font-size:14px; font-family:monospace; "
+    "z-index:10; pointer-events:none;"
+)
+
+
 # ==========================================
 # 9. FULLSCREEN & INPUT
 # ==========================================
@@ -1241,9 +1252,16 @@ def update_day_night(dt):
 
 previous_timestamp = None
 
+fps_last_timestamp = None
+fps_frame_count = 0
+fps_value = 0.0
+spf_value = 0.0
+
 
 def animate(timestamp):
     global previous_timestamp, block_action_timer
+    global fps_last_timestamp, fps_frame_count
+    global fps_value, spf_value
 
     if previous_timestamp is None:
         dt = 1 / 60
@@ -1251,6 +1269,27 @@ def animate(timestamp):
         dt = (timestamp - previous_timestamp) / 1000
 
     previous_timestamp = timestamp
+
+    # Measure frame performance and refresh the display once per second.
+    fps_frame_count += 1
+
+    if fps_last_timestamp is None:
+        fps_last_timestamp = timestamp
+
+    fps_elapsed = timestamp - fps_last_timestamp
+
+    if fps_elapsed >= 1000:
+        fps_value = fps_frame_count * 1000 / fps_elapsed
+        spf_value = fps_elapsed / fps_frame_count
+
+        fps_el.textContent = (
+            f"FPS: {fps_value:.1f} | "
+            f"SPF: {spf_value:.2f} ms"
+        )
+
+        fps_frame_count = 0
+        fps_last_timestamp = timestamp
+
     dt = min(dt, 0.05)
 
     update_day_night(dt)
