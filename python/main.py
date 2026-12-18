@@ -23,6 +23,11 @@ def js_obj(py_dict):
 
 Block_Action_delay = 0.04
 
+# Crouching settings.
+CROUCH_EYE_HEIGHT = 1.27
+CROUCH_PLAYER_HEIGHT = 1.5
+CROUCH_SPEED_MULTIPLIER = 0.3
+
 
 # ==========================================
 # 1. GAME STATE
@@ -32,6 +37,7 @@ player = {
     "x": 0.0, "y": 4.0, "z": 0.0,
     "vy": 0.0, "yaw": 0.0, "pitch": 0.0,
     "grounded": False,
+    "crouching": False,
     "selected_block": "grass",
 }
 
@@ -352,14 +358,23 @@ scene.add(outline)
 # 6. COLLISION HELPERS
 # ==========================================
 
-def get_player_aabb(px, py, pz):
-    feet_y = py - EYE_HEIGHT
+def get_current_eye_height():
+    return CROUCH_EYE_HEIGHT if player["crouching"] else EYE_HEIGHT
+
+
+def get_player_aabb(px, py, pz, crouching=None):
+    if crouching is None:
+        crouching = player["crouching"]
+
+    eye_height = CROUCH_EYE_HEIGHT if crouching else EYE_HEIGHT
+    body_height = CROUCH_PLAYER_HEIGHT if crouching else PLAYER_HEIGHT
+    feet_y = py - eye_height
 
     return (
         px - PLAYER_HALF_W,
         px + PLAYER_HALF_W,
         feet_y,
-        feet_y + PLAYER_HEIGHT,
+        feet_y + body_height,
         pz - PLAYER_HALF_W,
         pz + PLAYER_HALF_W,
     )
@@ -375,8 +390,8 @@ def box_intersects_block(aabb, bx, by, bz):
     )
 
 
-def collides_with_world(px, py, pz):
-    aabb = get_player_aabb(px, py, pz)
+def collides_with_world(px, py, pz, crouching=None):
+    aabb = get_player_aabb(px, py, pz, crouching)
 
     min_x, max_x, min_y, max_y, min_z, max_z = aabb
 
@@ -399,6 +414,59 @@ def collides_with_world(px, py, pz):
                     return True
 
     return False
+
+
+def set_crouching(should_crouch):
+    """Changes stance while keeping the player's feet at the same height."""
+    if should_crouch:
+        if player["crouching"]:
+            return
+
+        feet_y = player["y"] - EYE_HEIGHT
+        player["crouching"] = True
+        player["y"] = feet_y + CROUCH_EYE_HEIGHT
+        return
+
+    if not player["crouching"]:
+        return
+
+    feet_y = player["y"] - CROUCH_EYE_HEIGHT
+    standing_y = feet_y + EYE_HEIGHT
+
+    # Do not stand up if a ceiling or another block occupies the standing space.
+    if not collides_with_world(
+        player["x"],
+        standing_y,
+        player["z"],
+        crouching=False
+    ):
+        player["crouching"] = False
+        player["y"] = standing_y
+
+
+def has_ground_support(px, py, pz):
+    """Checks that all four corners of the player's feet have floor support."""
+    aabb = get_player_aabb(px, py, pz)
+    min_x, max_x, min_y, max_y, min_z, max_z = aabb
+    feet_y = py - get_current_eye_height()
+    support_y = math.floor(feet_y - 0.5 + 0.000001)
+    epsilon = 0.001
+
+    footprint_corners = (
+        (min_x + epsilon, min_z + epsilon),
+        (min_x + epsilon, max_z - epsilon),
+        (max_x - epsilon, min_z + epsilon),
+        (max_x - epsilon, max_z - epsilon),
+    )
+
+    for sample_x, sample_z in footprint_corners:
+        block_x = math.floor(sample_x + 0.5)
+        block_z = math.floor(sample_z + 0.5)
+
+        if (block_x, support_y, block_z) not in world_blocks:
+            return False
+
+    return True
 
 
 # ==========================================
@@ -463,7 +531,7 @@ def create_ui_element(tag, text, css_text):
 
 hud_el = create_ui_element(
     "div",
-    "Click screen to play • WASD Move • Space Jump • "
+    "Click screen to play • WASD Move • Space Jump • Shift Crouch • "
     "Hold Left-Click Break • Hold Right-Click Place • E Inventory • F Full Screen",
     "position:fixed; top:14px; left:14px; color:white; "
     "background:rgba(0,0,0,0.55); padding:10px 14px; "
@@ -896,7 +964,7 @@ perf_record_btn = create_ui_element(
 
 
 def get_performance_position():
-    feet_y = player["y"] - EYE_HEIGHT
+    feet_y = player["y"] - get_current_eye_height()
     return (
         f"{player['x']:.3f}",
         f"{feet_y:.3f}",
@@ -1233,7 +1301,16 @@ window.addEventListener("resize", create_proxy(on_resize))
 # ==========================================
 
 def update_physics(dt):
-    speed = CONFIG["walk_speed"] * 60 * dt
+    wants_crouch = (
+        "ShiftLeft" in keys
+        or "ShiftRight" in keys
+    )
+    set_crouching(wants_crouch)
+
+    speed_multiplier = (
+        CROUCH_SPEED_MULTIPLIER if player["crouching"] else 1.0
+    )
+    speed = CONFIG["walk_speed"] * 60 * dt * speed_multiplier
 
     forward_x = -math.sin(player["yaw"])
     forward_z = -math.cos(player["yaw"])
@@ -1265,20 +1342,28 @@ def update_physics(dt):
         dx = (dx / length) * speed
         dz = (dz / length) * speed
 
-    # Horizontal collision.
-    if not collides_with_world(
-        player["x"] + dx,
-        player["y"],
-        player["z"]
+    # Horizontal collision. Crouching also prevents walking off an edge.
+    next_x = player["x"] + dx
+    if (
+        not collides_with_world(next_x, player["y"], player["z"])
+        and (
+            not player["crouching"]
+            or not player["grounded"]
+            or has_ground_support(next_x, player["y"], player["z"])
+        )
     ):
-        player["x"] += dx
+        player["x"] = next_x
 
-    if not collides_with_world(
-        player["x"],
-        player["y"],
-        player["z"] + dz
+    next_z = player["z"] + dz
+    if (
+        not collides_with_world(player["x"], player["y"], next_z)
+        and (
+            not player["crouching"]
+            or not player["grounded"]
+            or has_ground_support(player["x"], player["y"], next_z)
+        )
     ):
-        player["z"] += dz
+        player["z"] = next_z
 
     # Jump.
     if "Space" in keys and player["grounded"]:
@@ -1307,9 +1392,11 @@ def update_physics(dt):
     else:
         if player["vy"] < 0:
             # Falling into the floor: snap feet to top of the block below.
-            feet_y = player["y"] - EYE_HEIGHT
+            feet_y = player["y"] - get_current_eye_height()
             ground_block_y = math.floor(feet_y + dy + 0.5)
-            player["y"] = ground_block_y + 0.5 + EYE_HEIGHT
+            player["y"] = (
+                ground_block_y + 0.5 + get_current_eye_height()
+            )
             player["grounded"] = True
         else:
             # Moving up into a ceiling: stop upward momentum only.
@@ -1327,6 +1414,7 @@ def update_physics(dt):
         
     # Respawn.
     if player["y"] < -15:
+        player["crouching"] = False
         player["x"], player["y"], player["z"] = find_safe_spawn(
             0.0, 5.0, 0.0
         )
@@ -1445,7 +1533,7 @@ def animate(timestamp):
     update_physics(dt)
 
     # Update coordinates.
-    feet_y = player["y"] - EYE_HEIGHT
+    feet_y = player["y"] - get_current_eye_height()
 
     coords_el.textContent = (
         f"XYZ: {math.floor(player['x'])}, "
