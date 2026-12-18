@@ -27,6 +27,7 @@ Block_Action_delay = 0.04
 CROUCH_EYE_HEIGHT = 1.27
 CROUCH_PLAYER_HEIGHT = 1.5
 CROUCH_SPEED_MULTIPLIER = 0.3
+CROUCH_MIN_SUPPORTED_CORNERS = 1  # Allow up to 3 of 4 corners beyond an edge.
 
 
 # ==========================================
@@ -444,29 +445,68 @@ def set_crouching(should_crouch):
         player["y"] = standing_y
 
 
+def get_floor_support_y(px, py, pz, crouching=None, tolerance=0.10):
+    """Returns the supporting block Y when the feet are resting on a block."""
+    if crouching is None:
+        crouching = player["crouching"]
+
+    eye_height = CROUCH_EYE_HEIGHT if crouching else EYE_HEIGHT
+    feet_y = py - eye_height
+    block_y = math.floor(feet_y + 0.5 - 0.000001)
+    block_top = block_y + 0.5
+
+    if abs(feet_y - block_top) > tolerance:
+        return None
+
+    aabb = get_player_aabb(px, py, pz, crouching)
+    min_x, max_x, _, _, min_z, max_z = aabb
+    epsilon = 0.0001
+
+    min_block_x = math.floor(min_x + 0.5 - epsilon)
+    max_block_x = math.floor(max_x + 0.5 + epsilon)
+    min_block_z = math.floor(min_z + 0.5 - epsilon)
+    max_block_z = math.floor(max_z + 0.5 + epsilon)
+
+    for bx in range(min_block_x, max_block_x + 1):
+        for bz in range(min_block_z, max_block_z + 1):
+            if (
+                (bx, block_y, bz) in world_blocks
+                and max_x >= bx - 0.5 - epsilon
+                and min_x <= bx + 0.5 + epsilon
+                and max_z >= bz - 0.5 - epsilon
+                and min_z <= bz + 0.5 + epsilon
+            ):
+                return block_y
+
+    return None
+
+
 def has_ground_support(px, py, pz):
-    """Checks that all four corners of the player's feet have floor support."""
+    """Crouch edge safety: keep at least one of four foot corners supported."""
+    support_y = get_floor_support_y(px, py, pz)
+    if support_y is None:
+        return False
+
     aabb = get_player_aabb(px, py, pz)
-    min_x, max_x, min_y, max_y, min_z, max_z = aabb
-    feet_y = py - get_current_eye_height()
-    support_y = math.floor(feet_y - 0.5 + 0.000001)
-    epsilon = 0.001
+    min_x, max_x, _, _, min_z, max_z = aabb
+    epsilon = 0.0001
 
     footprint_corners = (
-        (min_x + epsilon, min_z + epsilon),
-        (min_x + epsilon, max_z - epsilon),
-        (max_x - epsilon, min_z + epsilon),
-        (max_x - epsilon, max_z - epsilon),
+        (min_x, min_z),
+        (min_x, max_z),
+        (max_x, min_z),
+        (max_x, max_z),
     )
 
+    supported_corners = 0
     for sample_x, sample_z in footprint_corners:
-        block_x = math.floor(sample_x + 0.5)
-        block_z = math.floor(sample_z + 0.5)
+        block_x = math.floor(sample_x + 0.5 - epsilon)
+        block_z = math.floor(sample_z + 0.5 - epsilon)
 
-        if (block_x, support_y, block_z) not in world_blocks:
-            return False
+        if (block_x, support_y, block_z) in world_blocks:
+            supported_corners += 1
 
-    return True
+    return supported_corners >= CROUCH_MIN_SUPPORTED_CORNERS
 
 
 # ==========================================
@@ -1301,6 +1341,9 @@ window.addEventListener("resize", create_proxy(on_resize))
 # ==========================================
 
 def update_physics(dt):
+    # Keep physics stable when the browser has a slow frame.
+    dt = max(0.0, min(dt, 0.05))
+
     wants_crouch = (
         "ShiftLeft" in keys
         or "ShiftRight" in keys
@@ -1314,7 +1357,6 @@ def update_physics(dt):
 
     forward_x = -math.sin(player["yaw"])
     forward_z = -math.cos(player["yaw"])
-
     right_x = math.cos(player["yaw"])
     right_z = -math.sin(player["yaw"])
 
@@ -1323,102 +1365,130 @@ def update_physics(dt):
     if "KeyW" in keys:
         dx += forward_x
         dz += forward_z
-
     if "KeyS" in keys:
         dx -= forward_x
         dz -= forward_z
-
     if "KeyD" in keys:
         dx += right_x
         dz += right_z
-
     if "KeyA" in keys:
         dx -= right_x
         dz -= right_z
 
     length = math.hypot(dx, dz)
-
     if length > 0:
         dx = (dx / length) * speed
         dz = (dz / length) * speed
 
-    # Horizontal collision. Crouching also prevents walking off an edge.
-    next_x = player["x"] + dx
-    if (
-        not collides_with_world(next_x, player["y"], player["z"])
-        and (
-            not player["crouching"]
-            or not player["grounded"]
-            or has_ground_support(next_x, player["y"], player["z"])
-        )
-    ):
-        player["x"] = next_x
+    # Confirm floor contact before movement. A grounded player stays exactly
+    # on the block surface instead of sinking slightly and snapping back each frame.
+    support_y = get_floor_support_y(
+        player["x"], player["y"], player["z"]
+    )
+    if player["grounded"] and player["vy"] <= 0:
+        if support_y is None:
+            player["grounded"] = False
+        else:
+            player["y"] = support_y + 0.5 + get_current_eye_height()
+            player["vy"] = 0.0
 
-    next_z = player["z"] + dz
-    if (
-        not collides_with_world(player["x"], player["y"], next_z)
-        and (
-            not player["crouching"]
-            or not player["grounded"]
-            or has_ground_support(player["x"], player["y"], next_z)
-        )
-    ):
-        player["z"] = next_z
+    def move_axis(axis, amount):
+        """Move in small increments to avoid collision/edge-check jitter."""
+        if amount == 0:
+            return
 
-    # Jump.
+        steps = max(1, math.ceil(abs(amount) / 0.10))
+        step = amount / steps
+
+        for _ in range(steps):
+            candidate_x = player["x"] + step if axis == "x" else player["x"]
+            candidate_z = player["z"] + step if axis == "z" else player["z"]
+
+            if collides_with_world(
+                candidate_x, player["y"], candidate_z
+            ):
+                break
+
+            if player["crouching"] and player["grounded"]:
+                if not has_ground_support(
+                    candidate_x, player["y"], candidate_z
+                ):
+                    break
+
+            player["x"] = candidate_x
+            player["z"] = candidate_z
+
+    # Resolve axes separately so the player can slide along walls.
+    move_axis("x", dx)
+    move_axis("z", dz)
+
+    # Walking off a ledge while not crouching starts a fall immediately.
+    # Crouching movement stops with at least one foot corner still supported.
+    if player["grounded"] and player["vy"] <= 0:
+        support_y = get_floor_support_y(
+            player["x"], player["y"], player["z"]
+        )
+        if support_y is None:
+            player["grounded"] = False
+        else:
+            player["y"] = support_y + 0.5 + get_current_eye_height()
+            player["vy"] = 0.0
+
+    # Jump only from a confirmed grounded state.
     if "Space" in keys and player["grounded"]:
         player["vy"] = CONFIG["jump_force"] * 60
         player["grounded"] = False
 
-    gravity = CONFIG["gravity"] * 3600
+    # Apply gravity only while airborne. This avoids the old one-frame
+    # sink/snap cycle that could make grounded movement and jumping feel jittery.
+    if not player["grounded"]:
+        gravity = CONFIG["gravity"] * 3600
+        current_vy = player["vy"]
+        dy = current_vy * dt - 0.5 * gravity * dt * dt
+        next_y = player["y"] + dy
+        next_vy = current_vy - gravity * dt
 
-    dy = (
-        player["vy"] * dt
-        - 0.5 * gravity * dt * dt
-    )
+        # Substep vertical travel so a fast fall cannot skip through a block.
+        vertical_steps = max(1, math.ceil(abs(dy) / 0.20))
+        vertical_step = dy / vertical_steps
+        blocked = False
 
-    next_y = player["y"] + dy
+        for _ in range(vertical_steps):
+            candidate_y = player["y"] + vertical_step
+            if collides_with_world(
+                player["x"], candidate_y, player["z"]
+            ):
+                blocked = True
+                if vertical_step < 0:
+                    feet_next = (
+                        player["y"] - get_current_eye_height()
+                        + vertical_step
+                    )
+                    ground_block_y = math.floor(
+                        feet_next + 0.5 - 0.000001
+                    )
+                    player["y"] = (
+                        ground_block_y + 0.5 + get_current_eye_height()
+                    )
+                    player["vy"] = 0.0
+                    player["grounded"] = True
+                else:
+                    # Hit a ceiling: stop upward momentum without snapping down.
+                    player["vy"] = 0.0
+                break
 
-    # Vertical collision.
-    if not collides_with_world(
-        player["x"],
-        next_y,
-        player["z"]
-    ):
-        player["y"] = next_y
-        player["vy"] -= gravity * dt
-        player["grounded"] = False
+            player["y"] = candidate_y
 
-    else:
-        if player["vy"] < 0:
-            # Falling into the floor: snap feet to top of the block below.
-            feet_y = player["y"] - get_current_eye_height()
-            ground_block_y = math.floor(feet_y + dy + 0.5)
-            player["y"] = (
-                ground_block_y + 0.5 + get_current_eye_height()
-            )
-            player["grounded"] = True
-        else:
-            # Moving up into a ceiling: stop upward momentum only.
-            player["vy"] = 0.0
+        if not blocked:
+            player["vy"] = next_vy
+            player["grounded"] = False
 
-        player["vy"] = 0.0
-
-    # Always allow jumping if feet are resting on a block (within 0.05 tolerance).
-    if collides_with_world(
-        player["x"],
-        player["y"] - 0.05,
-        player["z"]
-    ):
-        player["grounded"] = True
-        
     # Respawn.
     if player["y"] < -15:
         player["crouching"] = False
         player["x"], player["y"], player["z"] = find_safe_spawn(
             0.0, 5.0, 0.0
         )
-
         player["vy"] = 0.0
         player["grounded"] = True
 
