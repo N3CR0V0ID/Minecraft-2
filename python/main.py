@@ -868,6 +868,139 @@ fps_el = create_ui_element(
 )
 
 
+# Performance recording is off by default.
+performance_recording = False
+performance_samples = []
+performance_start_iso = None
+performance_start_perf = 0.0
+download_cleanup_proxies = []
+
+perf_record_btn = create_ui_element(
+    "button",
+    "Start recording",
+    "position:fixed; top:150px; left:14px; "
+    "color:white; background:rgba(0,0,0,0.72); "
+    "border:1px solid rgba(255,255,255,0.35); "
+    "padding:8px 12px; border-radius:6px; "
+    "font-size:14px; font-family:monospace; "
+    "z-index:25; cursor:pointer;"
+)
+
+
+def get_performance_position():
+    feet_y = player["y"] - EYE_HEIGHT
+    return (
+        f"{player['x']:.3f}",
+        f"{feet_y:.3f}",
+        f"{player['z']:.3f}"
+    )
+
+
+def record_performance_sample(event_name, fps_text="", spf_text=""):
+    """Stores one timestamped performance sample for the CSV export."""
+    if not performance_recording:
+        return
+
+    timestamp_utc = window.Date.new().toISOString()
+    elapsed_seconds = (
+        float(window.performance.now()) - performance_start_perf
+    ) / 1000.0
+    x, y, z = get_performance_position()
+
+    performance_samples.append((
+        event_name,
+        timestamp_utc,
+        f"{elapsed_seconds:.3f}",
+        fps_text,
+        spf_text,
+        x,
+        y,
+        z
+    ))
+
+
+def download_performance_csv():
+    """Downloads the current recording as a CSV spreadsheet."""
+    lines = [
+        "event,timestamp_utc,elapsed_seconds,fps,spf_ms,x,y,z"
+    ]
+
+    for sample in performance_samples:
+        lines.append(",".join(str(value) for value in sample))
+
+    csv_text = "\n".join(lines) + "\n"
+    blob = window.Blob.new(
+        to_js([csv_text]),
+        js_obj({"type": "text/csv;charset=utf-8"})
+    )
+    download_url = window.URL.createObjectURL(blob)
+
+    filename_stamp = (
+        performance_start_iso
+        .replace("-", "")
+        .replace(":", "")
+        .replace(".", "")
+        .replace("T", "-")
+        .replace("Z", "")
+    )
+
+    download_link = document.createElement("a")
+    download_link.href = download_url
+    download_link.download = f"minecraft2-performance-{filename_stamp}.csv"
+    document.body.appendChild(download_link)
+    download_link.click()
+    download_link.remove()
+
+    # Revoke the temporary browser URL after the download has started.
+    def cleanup_download_url():
+        window.URL.revokeObjectURL(download_url)
+        if cleanup_proxy in download_cleanup_proxies:
+            download_cleanup_proxies.remove(cleanup_proxy)
+
+    cleanup_proxy = create_proxy(cleanup_download_url)
+    download_cleanup_proxies.append(cleanup_proxy)
+    window.setTimeout(cleanup_proxy, 1000)
+
+
+def toggle_performance_recording(event=None):
+    global performance_recording
+    global performance_samples, performance_start_iso
+    global performance_start_perf
+
+    if not performance_recording:
+        performance_samples = []
+        performance_recording = True
+        performance_start_iso = window.Date.new().toISOString()
+        performance_start_perf = float(window.performance.now())
+
+        record_performance_sample("START")
+        perf_record_btn.textContent = "Stop & Download CSV"
+        perf_record_btn.style.background = "rgba(120,35,35,0.9)"
+        return
+
+    record_performance_sample(
+        "STOP",
+        f"{fps_value:.2f}",
+        f"{spf_value:.2f}"
+    )
+    performance_recording = False
+    perf_record_btn.textContent = "Start recording"
+    perf_record_btn.style.background = "rgba(0,0,0,0.72)"
+    download_performance_csv()
+
+
+perf_record_btn.addEventListener(
+    "click",
+    create_proxy(toggle_performance_recording)
+)
+
+# Prevent the button press from being interpreted as a game-world click.
+perf_record_btn.addEventListener(
+    "mousedown",
+    create_proxy(lambda e: e.stopPropagation())
+)
+
+
 # ==========================================
 # 9. FULLSCREEN & INPUT
 # ==========================================
@@ -1286,6 +1419,14 @@ def animate(timestamp):
             f"FPS: {fps_value:.1f} | "
             f"SPF: {spf_value:.2f} ms"
         )
+
+        # Save one sample per display interval only while recording.
+        if performance_recording:
+            record_performance_sample(
+                "SAMPLE",
+                f"{fps_value:.2f}",
+                f"{spf_value:.2f}"
+            )
 
         fps_frame_count = 0
         fps_last_timestamp = timestamp
