@@ -43,6 +43,11 @@ world_blocks = {}
 chunk_meshes = []
 mesh_blocks = {}
 
+# Fast index of blocks by (chunk_x, chunk_z).
+# world_blocks remains the main world lookup; this index avoids scanning
+# the entire world when only one chunk needs to be rebuilt.
+blocks_by_chunk = {}
+
 # Highest block in each X/Z column.
 column_tops = {}
 
@@ -211,19 +216,8 @@ def rebuild_chunk(cx, cz):
 
     chunk_meshes = remaining_meshes
 
-    chunk_blocks = {}
-
-    for position, block_type in world_blocks.items():
-        x, y, z = position
-
-        block_cx, block_cz = chunk_coords(
-            x,
-            z,
-            CONFIG["chunk_size"]
-        )
-
-        if block_cx == cx and block_cz == cz:
-            chunk_blocks[position] = block_type
+    # Only retrieve this chunk's blocks instead of scanning world_blocks.
+    chunk_blocks = dict(blocks_by_chunk.get((cx, cz), {}))
 
     if chunk_blocks:
         new_meshes, new_mesh_blocks = build_chunks(
@@ -249,6 +243,13 @@ def add_block(x, y, z, b_type):
 
     world_blocks[position] = b_type
 
+    cx, cz = chunk_coords(
+        position[0],
+        position[2],
+        CONFIG["chunk_size"]
+    )
+    blocks_by_chunk.setdefault((cx, cz), {})[position] = b_type
+
     # Update the column height.
     column_key = (position[0], position[2])
 
@@ -256,12 +257,6 @@ def add_block(x, y, z, b_type):
 
     if current_top is None or position[1] > current_top:
         column_tops[column_key] = position[1]
-
-    cx, cz = chunk_coords(
-        position[0],
-        position[2],
-        CONFIG["chunk_size"]
-    )
 
     rebuild_chunk(cx, cz)
 
@@ -273,6 +268,17 @@ def remove_block(x, y, z):
         return
 
     del world_blocks[position]
+
+    cx, cz = chunk_coords(
+        position[0],
+        position[2],
+        CONFIG["chunk_size"]
+    )
+    chunk_blocks = blocks_by_chunk.get((cx, cz))
+    if chunk_blocks is not None:
+        chunk_blocks.pop(position, None)
+        if not chunk_blocks:
+            blocks_by_chunk.pop((cx, cz), None)
 
     # Update the column height if the top block was removed.
     column_key = (position[0], position[2])
@@ -291,12 +297,6 @@ def remove_block(x, y, z):
         else:
             column_tops[column_key] = new_top
 
-    cx, cz = chunk_coords(
-        position[0],
-        position[2],
-        CONFIG["chunk_size"]
-    )
-
     rebuild_chunk(cx, cz)
 
 
@@ -309,7 +309,15 @@ block_radius = (
 for x, y, z, block_type in generate_world_blocks(
     block_radius
 ):
-    world_blocks[(x, y, z)] = block_type
+    position = (x, y, z)
+    world_blocks[position] = block_type
+
+    cx, cz = chunk_coords(
+        x,
+        z,
+        CONFIG["chunk_size"]
+    )
+    blocks_by_chunk.setdefault((cx, cz), {})[position] = block_type
 
 
 # Build the height map once after terrain generation.
