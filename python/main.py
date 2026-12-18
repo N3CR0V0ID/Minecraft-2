@@ -27,7 +27,7 @@ Block_Action_delay = 0.04
 CROUCH_EYE_HEIGHT = 1.27
 CROUCH_PLAYER_HEIGHT = 1.5
 CROUCH_SPEED_MULTIPLIER = 0.3
-CROUCH_MIN_SUPPORT_FRACTION = 0.25  # Keep at least 1/4 of the footprint supported.
+CROUCH_MIN_SUPPORT_FRACTION = 0.10  # Keep at least 10% of the footprint supported.
 
 
 # ==========================================
