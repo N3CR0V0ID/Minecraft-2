@@ -376,10 +376,16 @@ def get_player_aabb(px, py, pz, crouching=None):
 def box_intersects_block(aabb, bx, by, bz):
     min_x, max_x, min_y, max_y, min_z, max_z = aabb
 
+    # Ignore microscopic overlaps caused by floating-point rounding.
+    epsilon = 0.000001
+
     return (
-        max_x > bx - 0.5 and min_x < bx + 0.5
-        and max_y > by - 0.5 and min_y < by + 0.5
-        and max_z > bz - 0.5 and min_z < bz + 0.5
+        max_x > bx - 0.5 + epsilon
+        and min_x < bx + 0.5 - epsilon
+        and max_y > by - 0.5 + epsilon
+        and min_y < by + 0.5 - epsilon
+        and max_z > bz - 0.5 + epsilon
+        and min_z < bz + 0.5 - epsilon
     )
 
 
