@@ -49,6 +49,7 @@ block_action_timer = 0.0
 
 world_blocks = {}
 chunk_meshes = []
+chunk_meshes_js = to_js([])
 mesh_blocks = {}
 
 blocks_by_chunk = {}
@@ -173,7 +174,7 @@ MATERIALS = {
 # ==========================================
 
 def rebuild_chunks():
-    global chunk_meshes, mesh_blocks
+    global chunk_meshes, mesh_blocks, chunk_meshes_js
 
     for mesh in chunk_meshes:
         scene.remove(mesh)
@@ -192,9 +193,12 @@ def rebuild_chunks():
     for mesh in chunk_meshes:
         scene.add(mesh)
 
+    # Rebuild the JS array only when the mesh list changes.
+    chunk_meshes_js = to_js(chunk_meshes)
+
 
 def rebuild_chunk(cx, cz):
-    global chunk_meshes, mesh_blocks
+    global chunk_meshes, mesh_blocks, chunk_meshes_js
 
     remaining_meshes = []
 
@@ -236,6 +240,9 @@ def rebuild_chunk(cx, cz):
 
         chunk_meshes.extend(new_meshes)
         mesh_blocks.update(new_mesh_blocks)
+
+    # Update after the complete mesh list has been rebuilt.
+    chunk_meshes_js = to_js(chunk_meshes)
 
 
 def add_block(x, y, z, b_type):
@@ -1366,7 +1373,8 @@ document.addEventListener(
 def get_targeted_block():
     raycaster.setFromCamera(center, camera)
 
-    hits = raycaster.intersectObjects(to_js(chunk_meshes))
+    # Use the cached JS array instead of converting every frame.
+    hits = raycaster.intersectObjects(chunk_meshes_js)
 
     if hits.length == 0:
         return None
