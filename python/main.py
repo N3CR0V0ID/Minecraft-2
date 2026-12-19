@@ -169,20 +169,37 @@ MATERIALS = {
 }
 
 
+
 # ==========================================
 # 5. VOXEL WORLD & CHUNKS
 # ==========================================
 
+world_blocks = {}
+chunk_meshes_js = to_js([])
+mesh_blocks = {}
+
+blocks_by_chunk = {}
+column_tops = {}
+
+# Direct lookup: (chunk_x, chunk_z) -> list of meshes.
+chunk_meshes_by_chunk = {}
+
+
 def rebuild_chunks():
-    global chunk_meshes, mesh_blocks, chunk_meshes_js
+    """Completely rebuilds the world mesh collection."""
 
-    for mesh in chunk_meshes:
-        scene.remove(mesh)
+    global chunk_meshes_js
+    global mesh_blocks, chunk_meshes_by_chunk
 
-    chunk_meshes = []
-    mesh_blocks = {}
+    # Remove all previously registered meshes.
+    for meshes in chunk_meshes_by_chunk.values():
+        for mesh in meshes:
+            scene.remove(mesh)
 
-    chunk_meshes, mesh_blocks = build_chunks(
+    chunk_meshes_by_chunk = {}
+
+    # Build all world meshes.
+    new_meshes, new_mesh_blocks = build_chunks(
         world_blocks,
         CONFIG["chunk_size"],
         MATERIALS,
@@ -190,59 +207,80 @@ def rebuild_chunks():
         THREE
     )
 
-    for mesh in chunk_meshes:
+    mesh_blocks = new_mesh_blocks
+
+    # Create the JS array once during a full rebuild.
+    chunk_meshes_js = to_js(new_meshes)
+
+    # Register meshes under their respective chunks.
+    for mesh in new_meshes:
         scene.add(mesh)
 
-    # Rebuild the JS array only when the mesh list changes.
-    chunk_meshes_js = to_js(chunk_meshes)
+        positions = mesh_blocks.get(str(mesh.uuid), [])
+
+        if not positions:
+            continue
+
+        first_x, first_y, first_z = positions[0]
+
+        chunk_key = chunk_coords(
+            first_x,
+            first_z,
+            CONFIG["chunk_size"]
+        )
+
+        chunk_meshes_by_chunk.setdefault(
+            chunk_key, []
+        ).append(mesh)
 
 
 def rebuild_chunk(cx, cz):
-    global chunk_meshes, mesh_blocks, chunk_meshes_js
+    """Rebuilds only the meshes belonging to one chunk."""
 
-    remaining_meshes = []
+    global mesh_blocks, chunk_meshes_js
 
-    for mesh in chunk_meshes:
+    chunk_key = (cx, cz)
+
+    # Look up this chunk directly instead of scanning the whole world.
+    old_meshes = chunk_meshes_by_chunk.pop(chunk_key, [])
+
+    for mesh in old_meshes:
+        scene.remove(mesh)
+
         mesh_id = str(mesh.uuid)
-        positions = mesh_blocks.get(mesh_id, [])
+        mesh_blocks.pop(mesh_id, None)
 
-        if positions:
-            first_x, first_y, first_z = positions[0]
+        # Remove this mesh from the existing JS array.
+        # Do not reconstruct the entire world's array.
+        mesh_index = int(chunk_meshes_js.indexOf(mesh))
 
-            old_cx, old_cz = chunk_coords(
-                first_x,
-                first_z,
-                CONFIG["chunk_size"]
-            )
+        if mesh_index != -1:
+            chunk_meshes_js.splice(mesh_index, 1)
 
-            if old_cx == cx and old_cz == cz:
-                scene.remove(mesh)
-                mesh_blocks.pop(mesh_id, None)
-                continue
+    # Retrieve the updated blocks belonging to this chunk.
+    chunk_blocks = dict(blocks_by_chunk.get(chunk_key, {}))
 
-        remaining_meshes.append(mesh)
+    if not chunk_blocks:
+        return
 
-    chunk_meshes = remaining_meshes
+    # Build the replacement meshes for this chunk only.
+    new_meshes, new_mesh_blocks = build_chunks(
+        chunk_blocks,
+        CONFIG["chunk_size"],
+        MATERIALS,
+        box_geo,
+        THREE
+    )
 
-    chunk_blocks = dict(blocks_by_chunk.get((cx, cz), {}))
+    for mesh in new_meshes:
+        scene.add(mesh)
 
-    if chunk_blocks:
-        new_meshes, new_mesh_blocks = build_chunks(
-            chunk_blocks,
-            CONFIG["chunk_size"],
-            MATERIALS,
-            box_geo,
-            THREE
-        )
+        # Add directly to the existing JavaScript array.
+        chunk_meshes_js.push(mesh)
 
-        for mesh in new_meshes:
-            scene.add(mesh)
-
-        chunk_meshes.extend(new_meshes)
-        mesh_blocks.update(new_mesh_blocks)
-
-    # Update after the complete mesh list has been rebuilt.
-    chunk_meshes_js = to_js(chunk_meshes)
+    # Register the replacement meshes.
+    chunk_meshes_by_chunk[chunk_key] = new_meshes
+    mesh_blocks.update(new_mesh_blocks)
 
 
 def add_block(x, y, z, b_type):
@@ -258,7 +296,10 @@ def add_block(x, y, z, b_type):
         position[2],
         CONFIG["chunk_size"]
     )
-    blocks_by_chunk.setdefault((cx, cz), {})[position] = b_type
+
+    blocks_by_chunk.setdefault(
+        (cx, cz), {}
+    )[position] = b_type
 
     column_key = (position[0], position[2])
     current_top = column_tops.get(column_key)
@@ -324,7 +365,10 @@ for x, y, z, block_type in generate_world_blocks(block_radius):
         z,
         CONFIG["chunk_size"]
     )
-    blocks_by_chunk.setdefault((cx, cz), {})[position] = block_type
+
+    blocks_by_chunk.setdefault(
+        (cx, cz), {}
+    )[position] = block_type
 
 
 # Build the height map once after terrain generation.
