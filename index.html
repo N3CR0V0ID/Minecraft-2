@@ -1,7 +1,106 @@
 <!DOCTYPE html>
-<html>
-  <body>
-    <h1>Minecraft 2 is currently unavallible for this website. Use the stable version.</h1>
-    <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">https://n3cr0v0id.github.io/Minecraft-2-STABLE</a>
-  </body>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Minecraft 2 - Modularization</title>
+</head>
+
+<body>
+    <h1>Minecraft 2 is currently unavailable on this website.</h1>
+
+    <p>Use the stable version:</p>
+
+    <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">
+        Minecraft 2 - Stable
+    </a>
+
+    <script>
+    (() => {
+
+        // Unique cache-buster for this page load
+        const CACHE_BUST = Date.now();
+
+        // Python files to download into PyScript's virtual filesystem.
+        // Each entry is: [website path, Python import path]
+
+        const PYTHON_FILES = [
+            // CLIENT
+            ["game/client/__init__.py", "client/__init__.py"],
+            ["game/client/mod_loader.py", "client/mod_loader.py"],
+            ["game/client/settings.py", "client/settings.py"],
+
+            ["game/client/code/__init__.py", "client/code/__init__.py"],
+
+            // WORLD
+            ["game/world/__init__.py", "world/__init__.py"],
+            ["game/world/mod_loader.py", "world/mod_loader.py"],
+
+            ["game/world/code/__init__.py", "world/code/__init__.py"],
+            ["game/world/code/config.py", "world/code/config.py"],
+            ["game/world/code/generation.py", "world/code/generation.py"],
+            ["game/world/code/chunks.py", "world/code/chunks.py"],
+            ["game/world/code/blocks.py", "world/code/blocks.py"],
+            ["game/world/code/items.py", "world/code/items.py"],
+            ["game/world/code/entities.py", "world/code/entities.py"],
+            ["game/world/code/inventory.py", "world/code/inventory.py"],
+            ["game/world/code/crafting.py", "world/code/crafting.py"],
+            ["game/world/code/time.py", "world/code/time.py"]
+        ];
+
+        // Build the PyScript file mapping
+        const FILE_MAP = {};
+
+        for (const [source, destination] of PYTHON_FILES) {
+            FILE_MAP[`./${source}?v=${CACHE_BUST}`] =
+                `./${destination}`;
+        }
+
+        // Cache-busted project CSS
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = `./style.css?v=${CACHE_BUST}`;
+        document.head.appendChild(stylesheet);
+
+        // Configure the Python entry point
+        const pythonEntry = document.createElement("script");
+
+        pythonEntry.type = "py";
+        pythonEntry.src = `./game/main.py?v=${CACHE_BUST}`;
+
+        pythonEntry.setAttribute(
+            "config",
+            JSON.stringify({
+                files: FILE_MAP
+            })
+        );
+
+        document.body.appendChild(pythonEntry);
+
+        // Load PyScript 2024.11.1
+        const pyScriptCSS = document.createElement("link");
+
+        pyScriptCSS.rel = "stylesheet";
+        pyScriptCSS.href =
+            "https://pyscript.net/releases/2024.11.1/core.css";
+
+        document.head.appendChild(pyScriptCSS);
+
+        const pyScriptCore = document.createElement("script");
+
+        pyScriptCore.type = "module";
+        pyScriptCore.src =
+            "https://pyscript.net/releases/2024.11.1/core.js";
+
+        document.head.appendChild(pyScriptCore);
+
+        pyScriptCore.addEventListener("error", () => {
+            console.error("Failed to load PyScript.");
+        });
+
+    })();
+    </script>
+
+</body>
 </html>
