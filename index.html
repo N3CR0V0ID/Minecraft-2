@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,16 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Minecraft 2 - Modularization</title>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- PyScript 2024.11.1 -->
+    <link rel="stylesheet"
+          href="https://pyscript.net/releases/2024.11.1/core.css">
+
+    <script type="module"
+            src="https://pyscript.net/releases/2024.11.1/core.js"
+            id="pyscript-core">
+    </script>
 </head>
 
 <body>
-    <h1>Minecraft 2 is currently unavailable on this website.</h1>
 
-    <p>Use the stable version:</p>
+    <h1>Minecraft 2 - Modularization</h1>
 
-    <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">
-        Minecraft 2 - Stable
-    </a>
+    <p id="status">Loading Minecraft 2...</p>
+
+    <p>
+        Having trouble?
+        <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">
+            Play the stable version.
+        </a>
+    </p>
 
     <script>
     (() => {
@@ -22,81 +39,48 @@
         // Unique cache-buster for this page load
         const CACHE_BUST = Date.now();
 
-        // Python files to download into PyScript's virtual filesystem.
-        // Each entry is: [website path, Python import path]
-
-        const PYTHON_FILES = [
-            // CLIENT
-            ["game/client/__init__.py", "client/__init__.py"],
-            ["game/client/mod_loader.py", "client/mod_loader.py"],
-            ["game/client/settings.py", "client/settings.py"],
-
-            ["game/client/code/__init__.py", "client/code/__init__.py"],
-
-            // WORLD
-            ["game/world/__init__.py", "world/__init__.py"],
-            ["game/world/mod_loader.py", "world/mod_loader.py"],
-
-            ["game/world/code/__init__.py", "world/code/__init__.py"],
-            ["game/world/code/config.py", "world/code/config.py"],
-            ["game/world/code/generation.py", "world/code/generation.py"],
-            ["game/world/code/chunks.py", "world/code/chunks.py"],
-            ["game/world/code/blocks.py", "world/code/blocks.py"],
-            ["game/world/code/items.py", "world/code/items.py"],
-            ["game/world/code/entities.py", "world/code/entities.py"],
-            ["game/world/code/inventory.py", "world/code/inventory.py"],
-            ["game/world/code/crafting.py", "world/code/crafting.py"],
-            ["game/world/code/time.py", "world/code/time.py"]
-        ];
-
-        // Build the PyScript file mapping
-        const FILE_MAP = {};
-
-        for (const [source, destination] of PYTHON_FILES) {
-            FILE_MAP[`./${source}?v=${CACHE_BUST}`] =
-                `./${destination}`;
-        }
-
-        // Cache-busted project CSS
+        // Load CSS
         const stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet";
         stylesheet.href = `./style.css?v=${CACHE_BUST}`;
         document.head.appendChild(stylesheet);
 
-        // Configure the Python entry point
-        const pythonEntry = document.createElement("script");
+        // Wait until PyScript has loaded
+        const pyScriptCore = document.getElementById("pyscript-core");
 
-        pythonEntry.type = "py";
-        pythonEntry.src = `./game/main.py?v=${CACHE_BUST}`;
+        pyScriptCore.addEventListener("load", () => {
 
-        pythonEntry.setAttribute(
-            "config",
-            JSON.stringify({
-                files: FILE_MAP
-            })
-        );
+            // Create the Python entry point
+            const pythonEntry = document.createElement("script");
+            pythonEntry.type = "py";
 
-        document.body.appendChild(pythonEntry);
+            // Download and extract the entire game.zip
+            pythonEntry.setAttribute(
+                "config",
+                JSON.stringify({
+                    files: {
+                        [`./game.zip?v=${CACHE_BUST}`]: "./*"
+                    }
+                })
+            );
 
-        // Load PyScript 2024.11.1
-        const pyScriptCSS = document.createElement("link");
+            // Launch main.py after extraction
+            pythonEntry.textContent = `
+import sys
+import runpy
 
-        pyScriptCSS.rel = "stylesheet";
-        pyScriptCSS.href =
-            "https://pyscript.net/releases/2024.11.1/core.css";
+sys.path.insert(0, ".")
 
-        document.head.appendChild(pyScriptCSS);
+runpy.run_module("main", run_name="__main__")
+`;
 
-        const pyScriptCore = document.createElement("script");
+            document.body.appendChild(pythonEntry);
 
-        pyScriptCore.type = "module";
-        pyScriptCore.src =
-            "https://pyscript.net/releases/2024.11.1/core.js";
-
-        document.head.appendChild(pyScriptCore);
+        });
 
         pyScriptCore.addEventListener("error", () => {
-            console.error("Failed to load PyScript.");
+            document.getElementById("status").textContent =
+                "ERROR: Failed to load PyScript.";
         });
 
     })();
