@@ -52,19 +52,18 @@
 
             python.textContent = `
 import os
-import runpy
+from pyscript import document
 
-print("Current directory:", os.getcwd())
-print("Available files:", os.listdir("."))
+cwd = os.getcwd()
+files = os.listdir(".")
 
-if not os.path.isfile("main.py"):
-    raise FileNotFoundError(
-        "main.py was not found after extracting game.zip"
-    )
+result = f"Working directory: {cwd}\\n"
+result += f"Root contents: {files}\\n"
 
-document_status = None
+if "game" in files and os.path.isdir("game"):
+    result += f"Game folder: {os.listdir('game')}"
 
-runpy.run_path("main.py", run_name="__main__")
+document.getElementById("status").innerText = result
 `;
 
             document.body.appendChild(python);
