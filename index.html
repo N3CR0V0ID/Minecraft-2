@@ -4,83 +4,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Minecraft 2 - Modularization</title>
 
-    <!-- Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-    <!-- PyScript 2024.11.1 -->
     <link rel="stylesheet"
           href="https://pyscript.net/releases/2024.11.1/core.css">
 
     <script type="module"
             src="https://pyscript.net/releases/2024.11.1/core.js"
-            id="pyscript-core">
-    </script>
+            id="pyscript-core"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 
 <body>
 
-    <h1>Minecraft 2 - Modularization</h1>
-
-    <p id="status">Loading Minecraft 2...</p>
+    <h1>Minecraft 2 is currently unavalible</h1>
+    <p id="status"></p>
 
     <p>
-        Having trouble?
         <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">
-            Play the stable version.
+            Play the stable version
         </a>
     </p>
 
     <script>
     (() => {
 
-        // Unique cache-buster for this page load
         const CACHE_BUST = Date.now();
 
-        // Load CSS
         const stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet";
         stylesheet.href = `./style.css?v=${CACHE_BUST}`;
         document.head.appendChild(stylesheet);
 
-        // Wait until PyScript has loaded
-        const pyScriptCore = document.getElementById("pyscript-core");
+        const core = document.getElementById("pyscript-core");
 
-        pyScriptCore.addEventListener("load", () => {
+        core.addEventListener("load", () => {
 
-            // Create the Python entry point
-            const pythonEntry = document.createElement("script");
-            pythonEntry.type = "py";
+            const python = document.createElement("script");
+            python.type = "py";
 
-            // Download and extract the entire game.zip
-            pythonEntry.setAttribute(
-                "config",
-                JSON.stringify({
-                    files: {
-                        [`./game.zip?v=${CACHE_BUST}`]: "./*"
-                    }
-                })
-            );
+            python.setAttribute("config", JSON.stringify({
+                files: {
+                    "./game.zip": "./*"
+                }
+            }));
 
-            // Launch main.py after extraction
-            pythonEntry.textContent = `
-import sys
+            python.textContent = `
+import os
 import runpy
 
-sys.path.insert(0, ".")
+print("Current directory:", os.getcwd())
+print("Available files:", os.listdir("."))
 
-runpy.run_module("main", run_name="__main__")
+if not os.path.isfile("main.py"):
+    raise FileNotFoundError(
+        "main.py was not found after extracting game.zip"
+    )
+
+document_status = None
+
+runpy.run_path("main.py", run_name="__main__")
 `;
 
-            document.body.appendChild(pythonEntry);
-
+            document.body.appendChild(python);
         });
 
-        pyScriptCore.addEventListener("error", () => {
+        core.addEventListener("error", () => {
             document.getElementById("status").textContent =
-                "ERROR: Failed to load PyScript.";
+                "ERROR: PyScript failed to load.";
         });
 
     })();
