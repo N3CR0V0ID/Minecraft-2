@@ -1,31 +1,18 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft 2</title>
-
     <link rel="stylesheet" href="./style.css">
-
-    <link rel="stylesheet"
-          href="https://pyscript.net/releases/2024.11.1/core.css">
-
-    <script type="module"
-            src="https://pyscript.net/releases/2024.11.1/core.js"></script>
-
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
-
 <body>
-
     <h1>MInecraft 2 is currently unavalible due to major development changes. The stable version remains avalible. This page is for devolpment only for the time being.</h1>
-    <p id="status"></p>
-
-    <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">
-        Play the stable version
-    </a>
-
+    <p id="status">Currently in development</p>
+    <a href="https://n3cr0v0id.github.io/Minecraft-2-STABLE/">Play the stable version</a>
     <py-config>
     {
         "files": {
@@ -33,27 +20,9 @@
         }
     }
     </py-config>
-
     <script type="py">
-import os
-from pyscript import document, config
-
-files = os.listdir(".")
-
-result = "PyScript configuration:\n"
-result += str(config.get("files")) + "\n\n"
-result += "Working directory:\n"
-result += os.getcwd() + "\n\n"
-result += "Root contents:\n"
-result += str(files)
-
-if "main.py" in files:
-    result += "\n\nSUCCESS: main.py found!"
-else:
-    result += "\n\nmain.py not found yet."
-
-document.getElementById("status").innerText = result
+import runpy
+runpy.run_path("main.py", run_name="__main__")
     </script>
-
 </body>
 </html>
