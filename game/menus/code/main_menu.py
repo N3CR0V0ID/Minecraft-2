@@ -4,7 +4,11 @@ from pyodide.ffi import create_proxy
 
 
 def js_new(cls, *args):
-    return Reflect.construct(cls, Array.from_(args))
+    js_args = Array.new()
+    for arg in args:
+        js_args.push(arg)
+
+    return Reflect.construct(cls, js_args)
 
 
 class MainMenu:
