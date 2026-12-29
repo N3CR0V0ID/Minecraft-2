@@ -1,4 +1,4 @@
-
+print("MAIN MENU VERSION 2 - REFLECT")
 from js import THREE, document, window, Reflect, Array
 from pyodide.ffi import create_proxy
 
