@@ -53,7 +53,7 @@ class MainMenu:
             "panorama_5.png"
         ])
 
-        self.scene.background = self.panorama
+        self.scene.background = js_new(THREE.Color, 0x78A7FF)
         print("Panorama requested")
         print("Renderer created:", self.renderer is not None)
         # Animation
