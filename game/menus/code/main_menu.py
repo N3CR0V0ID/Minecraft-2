@@ -44,14 +44,12 @@ class MainMenu:
         loader = js_new(THREE.CubeTextureLoader)
         loader.setPath("menus/assets/backgrounds/")
 
-        self.panorama = loader.load([
-            "panorama_0.png",
-            "panorama_1.png",
-            "panorama_2.png",
-            "panorama_3.png",
-            "panorama_4.png",
-            "panorama_5.png"
-        ])
+       images = Array.new()
+
+        for i in range(6):
+            images.push(f"panorama_{i}.png")
+
+        self.panorama = loader.load(images)
 
         self.scene.background = js_new(THREE.Color, 0x78A7FF)
         print("Panorama requested")
