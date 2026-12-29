@@ -1,10 +1,13 @@
+
 print("MAIN MENU VERSION 2 - REFLECT")
-from js import THREE, document, window, Reflect, Array
+
+from js import THREE, document, window, Reflect, Array, Object
 from pyodide.ffi import create_proxy
 
 
 def js_new(cls, *args):
     js_args = Array.new()
+
     for arg in args:
         js_args.push(arg)
 
@@ -27,9 +30,12 @@ class MainMenu:
         self.camera.position.set(0, 0, 0)
 
         # Independent renderer
+        renderer_options = Object.new()
+        renderer_options.antialias = False
+
         self.renderer = js_new(
             THREE.WebGLRenderer,
-            {"antialias": False}
+            renderer_options
         )
 
         self.renderer.setSize(
