@@ -1,3 +1,4 @@
+print("Version: 1")
 import os
 from pyscript import document
 from menus.code.main_menu import start
