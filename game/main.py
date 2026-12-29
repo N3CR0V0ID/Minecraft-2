@@ -1,6 +1,8 @@
 import os
 from pyscript import document
+from menus.code.main_menu import start
 
+menu = start()
 
 def discover_modules():
 
