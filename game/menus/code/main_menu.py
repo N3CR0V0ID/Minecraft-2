@@ -54,7 +54,8 @@ class MainMenu:
         ])
 
         self.scene.background = self.panorama
-
+        print("Panorama requested")
+        print("Renderer created:", self.renderer is not None)
         # Animation
         self.rotation = 0
         self.animate_proxy = create_proxy(self.animate)
