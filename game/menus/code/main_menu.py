@@ -1,7 +1,7 @@
 
-print("MAIN MENU VERSION 2 - REFLECT")
+print("MAIN MENU VERSION 3")
 
-from js import THREE, document, window, Reflect, Array, Object
+from js import THREE, document, window, Reflect, Array
 from pyodide.ffi import create_proxy
 
 
@@ -19,6 +19,7 @@ class MainMenu:
         # Independent Three.js scene
         self.scene = js_new(THREE.Scene)
 
+        # Camera
         self.camera = js_new(
             THREE.PerspectiveCamera,
             75,
@@ -29,14 +30,8 @@ class MainMenu:
 
         self.camera.position.set(0, 0, 0)
 
-        # Independent renderer
-        renderer_options = Object.new()
-        renderer_options.antialias = False
-
-        self.renderer = js_new(
-            THREE.WebGLRenderer,
-            renderer_options
-        )
+        # Independent renderer (default settings)
+        self.renderer = js_new(THREE.WebGLRenderer)
 
         self.renderer.setSize(
             window.innerWidth,
