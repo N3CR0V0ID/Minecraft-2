@@ -46,7 +46,7 @@ class MainMenu:
 
         # Load panorama
         loader = js_new(THREE.CubeTextureLoader)
-        loader.setPath("menus/assets/backgrounds/")
+        loader.setPath("game/menus/assets/backgrounds/")
 
         images = Array.new()
 
