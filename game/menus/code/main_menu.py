@@ -248,7 +248,7 @@ class MainMenu:
             border-image-repeat: stretch;
 
             background-color: #C6C6C6;
-            outline: 1px solid #000000;
+            outline: 3px solid #000000;
             outline-offset: 0;
 
             color: #454545;
