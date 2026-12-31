@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 13")
+print("MAIN MENU VERSION 14")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -248,9 +248,10 @@ class MainMenu:
             border-image-repeat: stretch;
 
             background-color: #C6C6C6;
-            box-shadow: 0 0 0 1px #1E1E1F;
+            outline: 1px solid #000000;
+            outline-offset: 0;
 
-            color: #4C4C4C;
+            color: #454545;
             font-family: "Mojangles", monospace;
             font-size: 32px;
             font-weight: normal;
@@ -262,7 +263,6 @@ class MainMenu:
         /* Hover state */
         .minecraft-menu-button:hover {
             border-image-source: url("game/menus/assets/buttons/classic-button-hover.png");
-            color: #4C4C4C;
         }
 
         /* Pressed state */
