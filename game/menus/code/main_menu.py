@@ -22,7 +22,7 @@ class MainMenu:
         # Camera
         self.camera = js_new(
             THREE.PerspectiveCamera,
-            55,
+            100,
             window.innerWidth / window.innerHeight,
             0.1,
             100
