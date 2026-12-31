@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 7")
+print("MAIN MENU VERSION 8")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -55,6 +55,9 @@ class MainMenu:
         # Title logo
         self.add_title()
 
+        # Main menu buttons
+        self.add_menu_buttons()
+
         # Fullscreen change handling
         self.fullscreen_change_proxy = create_proxy(
             self.update_fullscreen
@@ -81,7 +84,7 @@ class MainMenu:
         images.push("panorama_4.png")  # +Y (sky)
         images.push("panorama_5.png")  # -Y (water)
 
-        # Swapped Z-axis images
+        # Z-axis images
         images.push("panorama_0.png")  # +Z
         images.push("panorama_2.png")  # -Z
 
@@ -139,6 +142,10 @@ class MainMenu:
         self.camera.aspect = width / height
         self.camera.updateProjectionMatrix()
 
+    # ----------------------------------
+    # FULLSCREEN BUTTON
+    # ----------------------------------
+
     def add_fullscreen_button(self):
         self.fullscreen_button = document.createElement("button")
         self.fullscreen_button.textContent = "Fullscreen"
@@ -171,6 +178,10 @@ class MainMenu:
 
         self.container.appendChild(self.fullscreen_button)
 
+    # ----------------------------------
+    # TITLE LOGO
+    # ----------------------------------
+
     def add_title(self):
         self.title_image = document.createElement("img")
 
@@ -198,6 +209,95 @@ class MainMenu:
         )
 
         self.container.appendChild(self.title_image)
+
+    # ----------------------------------
+    # MAIN MENU BUTTONS
+    # ----------------------------------
+
+    def add_menu_buttons(self):
+        # Button styling
+        button_style = document.createElement("style")
+
+        button_style.textContent = """
+            .minecraft-menu-button {
+                width: 320px;
+                height: 52px;
+                padding: 0 20px;
+
+                background-color: transparent;
+                background-image: url(
+                    "game/menus/assets/buttons/classic-button.png"
+                );
+
+                background-size: 100% 100%;
+                background-repeat: no-repeat;
+
+                border: none;
+                color: white;
+
+                font-family: Arial, sans-serif;
+                font-size: 20px;
+                font-weight: bold;
+
+                text-shadow: 2px 2px 2px #333333;
+
+                cursor: pointer;
+            }
+
+            .minecraft-menu-button:hover {
+                background-image: url(
+                    "game/menus/assets/buttons/classic-button-hover.png"
+                );
+            }
+
+            .minecraft-menu-button:active {
+                background-image: url(
+                    "game/menus/assets/buttons/classic-button-pressed.png"
+                );
+                transform: scale(0.98);
+            }
+        """
+
+        document.head.appendChild(button_style)
+
+        # Button container
+        self.menu_button_container = document.createElement("div")
+
+        self.menu_button_container.setAttribute(
+            "style",
+            """
+            position: absolute;
+            top: 43%;
+            left: 50%;
+            transform: translateX(-50%);
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+
+            z-index: 6;
+            """
+        )
+
+        # Create the three buttons
+        self.menu_buttons = []
+
+        for label in ["PLAY", "SETTINGS", "BROWSE"]:
+            button = document.createElement("button")
+
+            button.type = "button"
+            button.textContent = label
+            button.className = "minecraft-menu-button"
+
+            self.menu_button_container.appendChild(button)
+            self.menu_buttons.append(button)
+
+        self.container.appendChild(self.menu_button_container)
+
+    # ----------------------------------
+    # FULLSCREEN HANDLING
+    # ----------------------------------
 
     def toggle_fullscreen(self, event):
         if document.fullscreenElement:
@@ -264,6 +364,10 @@ class MainMenu:
 
         self.resize()
 
+    # ----------------------------------
+    # ANIMATION
+    # ----------------------------------
+
     def animate(self, timestamp):
         # Frame-rate-independent rotation: 2 degrees per second
         if self.last_timestamp is None:
@@ -283,7 +387,7 @@ class MainMenu:
             0.06 * math.sin(timestamp * 0.0002)
         )
 
-        # Keep the horizon level
+        # Keep horizon level
         self.camera.rotation.z = 0
 
         self.renderer.render(self.scene, self.camera)
