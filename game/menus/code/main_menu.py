@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 9")
+print("MAIN MENU VERSION 10")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -232,13 +232,13 @@ class MainMenu:
                 padding: 0 20px;
                 box-sizing: border-box;
 
-                /* Nine-slice image rendering */
-                border: 4px solid transparent;
+                /* Nine-slice rendering */
+                border: 5px solid transparent;
                 border-image-source: url(
                     "game/menus/assets/buttons/classic-button.png"
                 );
-                border-image-slice: 4 fill;
-                border-image-width: 4px;
+                border-image-slice: 1 fill;
+                border-image-width: 5px;
                 border-image-repeat: stretch;
 
                 background: transparent;
