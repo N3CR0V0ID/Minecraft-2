@@ -1,9 +1,10 @@
 
-print("MAIN MENU VERSION 14")
+print("MAIN MENU VERSION 15")
 
 import math
 from js import THREE, document, window, Reflect, Array
 from pyodide.ffi import create_proxy
+from menus.code.world_menu import WorldMenu
 
 
 def js_new(cls, *args):
@@ -17,6 +18,10 @@ def js_new(cls, *args):
 
 class MainMenu:
     def __init__(self):
+        # Current screen
+        self.current_screen = "main"
+        self.world_menu = None
+
         # Independent Three.js scene
         self.scene = js_new(THREE.Scene)
 
@@ -58,6 +63,10 @@ class MainMenu:
         # Main menu buttons
         self.add_menu_buttons()
 
+        # Keyboard navigation
+        self.keydown_proxy = create_proxy(self.handle_keydown)
+        document.addEventListener("keydown", self.keydown_proxy)
+
         # Fullscreen change handling
         self.fullscreen_change_proxy = create_proxy(
             self.update_fullscreen
@@ -66,6 +75,11 @@ class MainMenu:
         document.addEventListener(
             "fullscreenchange",
             self.fullscreen_change_proxy
+        )
+
+        # Keyboard lock error callback
+        self.keyboard_lock_error_proxy = create_proxy(
+            self.keyboard_lock_failed
         )
 
         # Temporary background while panorama loads
@@ -83,8 +97,6 @@ class MainMenu:
         images.push("panorama_3.png")  # -X
         images.push("panorama_4.png")  # +Y (sky)
         images.push("panorama_5.png")  # -Y (water)
-
-        # Z-axis images
         images.push("panorama_0.png")  # +Z
         images.push("panorama_2.png")  # -Z
 
@@ -107,7 +119,6 @@ class MainMenu:
         self.last_timestamp = None
 
         self.animate_proxy = create_proxy(self.animate)
-
         window.requestAnimationFrame(self.animate_proxy)
 
     # ----------------------------------
@@ -248,7 +259,7 @@ class MainMenu:
             border-image-repeat: stretch;
 
             background-color: #C6C6C6;
-            outline: 3px solid #000000;
+            outline: 1px solid #000000;
             outline-offset: 0;
 
             color: #454545;
@@ -260,12 +271,10 @@ class MainMenu:
             cursor: pointer;
         }
 
-        /* Hover state */
         .minecraft-menu-button:hover {
             border-image-source: url("game/menus/assets/buttons/classic-button-hover.png");
         }
 
-        /* Pressed state */
         .minecraft-menu-button:active {
             border-image-source: url("game/menus/assets/buttons/classic-button-pressed.png");
             color: white;
@@ -290,12 +299,118 @@ class MainMenu:
 
         self.container.appendChild(self.button_container)
 
+        self.play_click_proxy = create_proxy(self.open_world_menu)
+
         for label in ("Play", "Settings", "Browse"):
             button = document.createElement("button")
             button.type = "button"
             button.className = "minecraft-menu-button"
             button.textContent = label
+
+            if label == "Play":
+                button.addEventListener(
+                    "click",
+                    self.play_click_proxy
+                )
+                self.play_button = button
+
             self.button_container.appendChild(button)
+
+    # ----------------------------------
+    # WORLD MENU NAVIGATION
+    # ----------------------------------
+
+    def open_world_menu(self, event=None):
+        if self.world_menu is None:
+            self.world_menu = WorldMenu(
+                self.container,
+                self.return_to_main_menu
+            )
+
+        self.current_screen = "worlds"
+
+        self.title_image.style.display = "none"
+        self.button_container.style.display = "none"
+
+        self.world_menu.show()
+
+        print("Opened world selection menu")
+
+    def return_to_main_menu(self):
+        if self.world_menu is not None:
+            self.world_menu.hide()
+
+        self.current_screen = "main"
+
+        self.title_image.style.display = ""
+        self.button_container.style.display = "flex"
+
+        print("Returned to main menu")
+
+    # ----------------------------------
+    # KEYBOARD NAVIGATION
+    # ----------------------------------
+
+    def handle_keydown(self, event):
+        if event.key != "Escape":
+            return
+
+        if self.current_screen == "worlds":
+            event.preventDefault()
+            self.return_to_main_menu()
+
+        elif (
+            self.current_screen == "main"
+            and document.fullscreenElement == self.container
+        ):
+            event.preventDefault()
+            document.exitFullscreen()
+
+    # ----------------------------------
+    # KEYBOARD LOCK
+    # ----------------------------------
+
+    def request_escape_lock(self):
+        try:
+            keyboard = getattr(window.navigator, "keyboard", None)
+
+            if keyboard is None:
+                print("Keyboard Lock unavailable.")
+                return
+
+            lock_method = getattr(keyboard, "lock", None)
+
+            if lock_method is None:
+                print("Keyboard Lock unavailable.")
+                return
+
+            keys = Array.new()
+            keys.push("Escape")
+
+            promise = lock_method(keys)
+            promise.catch(self.keyboard_lock_error_proxy)
+
+            print("Requested Escape keyboard lock")
+
+        except Exception as error:
+            print("Could not request keyboard lock:", error)
+
+    def release_escape_lock(self):
+        try:
+            keyboard = getattr(window.navigator, "keyboard", None)
+
+            if keyboard is not None:
+                unlock_method = getattr(keyboard, "unlock", None)
+
+                if unlock_method is not None:
+                    unlock_method()
+                    print("Keyboard unlocked")
+
+        except Exception as error:
+            print("Could not unlock keyboard:", error)
+
+    def keyboard_lock_failed(self, error):
+        print("Keyboard Lock failed:", error)
 
     # ----------------------------------
     # FULLSCREEN ACTIONS
@@ -344,8 +459,11 @@ class MainMenu:
                 "border-radius", "0", "important"
             )
 
-            self.fullscreen_button.textContent = "Exit Fullscreen"
-            self.fullscreen_button.style.top = "15px"
+            # Hide fullscreen button
+            self.fullscreen_button.style.display = "none"
+
+            # Request Escape lock
+            self.request_escape_lock()
 
         else:
             # Normal mode
@@ -361,8 +479,16 @@ class MainMenu:
             ]:
                 canvas.style.removeProperty(prop)
 
-            self.fullscreen_button.textContent = "Fullscreen"
-            self.fullscreen_button.style.top = "40px"
+            # Show fullscreen button
+            self.fullscreen_button.style.display = ""
+
+            # Release keyboard lock
+            self.release_escape_lock()
+
+            # Fallback: if fullscreen exited while in world selection,
+            # return to the main menu.
+            if self.current_screen == "worlds":
+                self.return_to_main_menu()
 
         self.resize()
 
