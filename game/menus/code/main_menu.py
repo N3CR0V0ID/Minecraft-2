@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 8")
+print("MAIN MENU VERSION 9")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -110,6 +110,10 @@ class MainMenu:
 
         window.requestAnimationFrame(self.animate_proxy)
 
+    # ----------------------------------
+    # STATUS
+    # ----------------------------------
+
     def set_status(self, message):
         status = document.getElementById("status")
 
@@ -127,6 +131,10 @@ class MainMenu:
             "PANORAMA FAILED TO LOAD. Check image paths and files."
         )
         print("Panorama error:", error)
+
+    # ----------------------------------
+    # RESIZING
+    # ----------------------------------
 
     def resize(self, event=None):
         canvas = self.renderer.domElement
@@ -215,7 +223,6 @@ class MainMenu:
     # ----------------------------------
 
     def add_menu_buttons(self):
-        # Button styling
         button_style = document.createElement("style")
 
         button_style.textContent = """
@@ -223,38 +230,38 @@ class MainMenu:
                 width: 320px;
                 height: 52px;
                 padding: 0 20px;
+                box-sizing: border-box;
 
-                background-color: transparent;
-                background-image: url(
+                /* Nine-slice image rendering */
+                border: 4px solid transparent;
+                border-image-source: url(
                     "game/menus/assets/buttons/classic-button.png"
                 );
+                border-image-slice: 4 fill;
+                border-image-width: 4px;
+                border-image-repeat: stretch;
 
-                background-size: 100% 100%;
-                background-repeat: no-repeat;
+                background: transparent;
 
-                border: none;
                 color: white;
-
                 font-family: Arial, sans-serif;
                 font-size: 20px;
                 font-weight: bold;
-
                 text-shadow: 2px 2px 2px #333333;
 
                 cursor: pointer;
             }
 
             .minecraft-menu-button:hover {
-                background-image: url(
+                border-image-source: url(
                     "game/menus/assets/buttons/classic-button-hover.png"
                 );
             }
 
             .minecraft-menu-button:active {
-                background-image: url(
+                border-image-source: url(
                     "game/menus/assets/buttons/classic-button-pressed.png"
                 );
-                transform: scale(0.98);
             }
         """
 
@@ -280,7 +287,7 @@ class MainMenu:
             """
         )
 
-        # Create the three buttons
+        # Create buttons
         self.menu_buttons = []
 
         for label in ["PLAY", "SETTINGS", "BROWSE"]:
