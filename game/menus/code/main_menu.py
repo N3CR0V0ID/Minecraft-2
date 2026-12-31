@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 3")
+print("MAIN MENU VERSION 4")
 
 from js import THREE, document, window, Reflect, Array
 from pyodide.ffi import create_proxy
@@ -40,6 +40,10 @@ class MainMenu:
 
         document.body.appendChild(self.renderer.domElement)
 
+        # Temporary background while panorama loads
+        self.scene.background = js_new(THREE.Color, 0x78A7FF)
+        self.set_status("Loading panorama...")
+
         # Load panorama
         loader = js_new(THREE.CubeTextureLoader)
         loader.setPath("menus/assets/backgrounds/")
@@ -49,8 +53,16 @@ class MainMenu:
         for i in range(6):
             images.push(f"panorama_{i}.png")
 
-        self.panorama = loader.load(images)
-        self.scene.background = self.panorama
+        # Keep callbacks alive
+        self.load_proxy = create_proxy(self.panorama_loaded)
+        self.error_proxy = create_proxy(self.panorama_error)
+
+        self.panorama = loader.load(
+            images,
+            self.load_proxy,
+            None,
+            self.error_proxy
+        )
 
         print("Panorama requested")
         print("Renderer created:", self.renderer is not None)
@@ -60,6 +72,24 @@ class MainMenu:
         self.animate_proxy = create_proxy(self.animate)
 
         window.requestAnimationFrame(self.animate_proxy)
+
+    def set_status(self, message):
+        status = document.getElementById("status")
+
+        if status is not None:
+            status.textContent = message
+
+        print(message)
+
+    def panorama_loaded(self, texture):
+        self.scene.background = texture
+        self.set_status("Panorama loaded successfully!")
+
+    def panorama_error(self, error):
+        self.set_status(
+            "PANORAMA FAILED TO LOAD. Check the image paths and files."
+        )
+        print("Panorama error:", error)
 
     def animate(self, timestamp):
         self.rotation += 0.0002
