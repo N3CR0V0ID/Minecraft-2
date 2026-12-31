@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 5")
+print("MAIN MENU VERSION 6")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -30,6 +30,7 @@ class MainMenu:
         )
 
         self.camera.position.set(0, 0, 0)
+        self.camera.rotation.order = "YXZ"
 
         # Independent renderer
         self.renderer = js_new(THREE.WebGLRenderer)
@@ -72,12 +73,14 @@ class MainMenu:
         images = Array.new()
 
         # Three.js cube face order
-        images.push("panorama_1.png")
-        images.push("panorama_3.png")
-        images.push("panorama_4.png")
-        images.push("panorama_5.png")
-        images.push("panorama_2.png")
-        images.push("panorama_0.png")
+        images.push("panorama_1.png")  # +X
+        images.push("panorama_3.png")  # -X
+        images.push("panorama_4.png")  # +Y (sky)
+        images.push("panorama_5.png")  # -Y (water)
+
+        # Swapped Z-axis images
+        images.push("panorama_0.png")  # +Z
+        images.push("panorama_2.png")  # -Z
 
         # Keep callbacks alive
         self.load_proxy = create_proxy(self.panorama_loaded)
@@ -229,14 +232,17 @@ class MainMenu:
         self.resize()
 
     def animate(self, timestamp):
+        # Horizontal rotation (preferred direction)
         self.rotation -= 0.002
-
         self.camera.rotation.y = self.rotation
 
-        # Slowly look up and down
+        # Gentle vertical movement
         self.camera.rotation.x = (
-            0.35 * math.sin(timestamp * 0.00035)
+            0.06 * math.sin(timestamp * 0.0002)
         )
+
+        # Keep the horizon level
+        self.camera.rotation.z = 0
 
         self.renderer.render(self.scene, self.camera)
 
