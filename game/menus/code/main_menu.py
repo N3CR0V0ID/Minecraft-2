@@ -44,7 +44,7 @@ class MainMenu:
         loader = js_new(THREE.CubeTextureLoader)
         loader.setPath("menus/assets/backgrounds/")
 
-       images = Array.new()
+        images = Array.new()
 
         for i in range(6):
             images.push(f"panorama_{i}.png")
