@@ -22,7 +22,7 @@ class MainMenu:
         # Camera
         self.camera = js_new(
             THREE.PerspectiveCamera,
-            75,
+            55,
             window.innerWidth / window.innerHeight,
             0.1,
             100
@@ -98,7 +98,7 @@ class MainMenu:
         print("Panorama error:", error)
 
     def animate(self, timestamp):
-        self.rotation += 0.0002
+        self.rotation += 0.002
         self.camera.rotation.y = self.rotation
 
         self.renderer.render(self.scene, self.camera)
