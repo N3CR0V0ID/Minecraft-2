@@ -30,7 +30,7 @@ class MainMenu:
 
         self.camera.position.set(0, 0, 0)
 
-        # Independent renderer (default settings)
+        # Independent renderer
         self.renderer = js_new(THREE.WebGLRenderer)
 
         self.renderer.setSize(
@@ -50,10 +50,11 @@ class MainMenu:
             images.push(f"panorama_{i}.png")
 
         self.panorama = loader.load(images)
+        self.scene.background = self.panorama
 
-        self.scene.background = js_new(THREE.Color, 0x78A7FF)
         print("Panorama requested")
         print("Renderer created:", self.renderer is not None)
+
         # Animation
         self.rotation = 0
         self.animate_proxy = create_proxy(self.animate)
