@@ -1,5 +1,5 @@
 
-print("WORLD MENU VERSION 3")
+print("WORLD MENU VERSION 4")
 
 from js import document
 from pyodide.ffi import create_proxy
@@ -51,12 +51,11 @@ class WorldMenu:
             gap: 14px;
             box-sizing: border-box;
             padding: 18px;
-            background-color: rgba(25, 25, 25, 0.94);
-            background-image: url("game/menus/assets/ui/button_borderless_dark.png");
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            border: 1px solid #111111;
-            outline: 1px solid #000000;
+
+            /* Transparent dark panel */
+            background: rgba(15, 15, 15, 0.30);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            outline: 1px solid rgba(0, 0, 0, 0.5);
         }
 
         /* NINE-SLICE BUTTON BASE */
@@ -559,5 +558,3 @@ class WorldMenu:
 
     def handle_back(self, event=None):
         self.on_back()
-        
-
