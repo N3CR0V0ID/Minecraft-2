@@ -228,7 +228,7 @@ class MainMenu:
 
         self.resize()
 
-        def animate(self, timestamp):
+    def animate(self, timestamp):
         self.rotation -= 0.002
 
         self.camera.rotation.y = self.rotation
@@ -241,6 +241,7 @@ class MainMenu:
         self.renderer.render(self.scene, self.camera)
 
         window.requestAnimationFrame(self.animate_proxy)
+
 
 def start():
     return MainMenu()
