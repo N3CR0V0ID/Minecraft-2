@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 12")
+print("MAIN MENU VERSION 13")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -227,8 +227,8 @@ class MainMenu:
 
         style.textContent = """
         @font-face {
-            font-family: "Minecraftia";
-            src: url("game/menus/assets/fonts/minecraftia.ttf") format("truetype");
+            font-family: "Mojangles";
+            src: url("game/menus/assets/fonts/mojangles.otf") format("opentype");
             font-weight: normal;
             font-style: normal;
             font-display: swap;
@@ -251,7 +251,7 @@ class MainMenu:
             box-shadow: 0 0 0 1px #1E1E1F;
 
             color: #4C4C4C;
-            font-family: "Minecraftia", "Mojangles", monospace;
+            font-family: "Mojangles", monospace;
             font-size: 32px;
             font-weight: normal;
             text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.12);
@@ -262,11 +262,13 @@ class MainMenu:
         /* Hover state */
         .minecraft-menu-button:hover {
             border-image-source: url("game/menus/assets/buttons/classic-button-hover.png");
+            color: #4C4C4C;
         }
 
         /* Pressed state */
         .minecraft-menu-button:active {
             border-image-source: url("game/menus/assets/buttons/classic-button-pressed.png");
+            color: white;
         }
         """
 
