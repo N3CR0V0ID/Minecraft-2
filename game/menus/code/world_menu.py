@@ -1,5 +1,5 @@
 
-print("WORLD MENU VERSION 2")
+print("WORLD MENU VERSION 3")
 
 from js import document
 from pyodide.ffi import create_proxy
@@ -23,7 +23,6 @@ class WorldMenu:
 
         self.add_styles()
         self.build_screen()
-
         self.select_tab("worlds")
 
     # ----------------------------------
@@ -39,7 +38,6 @@ class WorldMenu:
             inset: 0;
             z-index: 50;
             display: none;
-
             background: rgba(0, 0, 0, 0.38);
             color: white;
             font-family: "Mojangles", monospace;
@@ -48,21 +46,31 @@ class WorldMenu:
         .world-menu-panel {
             position: absolute;
             inset: 5% 4%;
-
             display: flex;
             flex-direction: column;
             gap: 14px;
-
             box-sizing: border-box;
             padding: 18px;
-
             background-color: rgba(25, 25, 25, 0.94);
             background-image: url("game/menus/assets/ui/button_borderless_dark.png");
             background-size: 100% 100%;
             background-repeat: no-repeat;
-
             border: 1px solid #111111;
             outline: 1px solid #000000;
+        }
+
+        /* NINE-SLICE BUTTON BASE */
+
+        .world-menu-back,
+        .world-menu-tab,
+        .world-menu-action {
+            box-sizing: border-box;
+            border: 5px solid transparent;
+            border-image-slice: 1 fill;
+            border-image-width: 5px;
+            border-image-repeat: stretch;
+            background-color: transparent;
+            background-repeat: no-repeat;
         }
 
         /* HEADER */
@@ -78,27 +86,20 @@ class WorldMenu:
             display: flex;
             align-items: center;
             gap: 9px;
-
             padding: 8px 14px;
-
-            background-image: url("game/menus/assets/ui/button_borderless_light.png");
-            background-size: 100% 100%;
-
-            border: 0;
+            border-image-source: url("game/menus/assets/ui/button_borderless_light.png");
             color: #454545;
-
             font-family: "Mojangles", monospace;
             font-size: 17px;
-
             cursor: pointer;
         }
 
         .world-menu-back:hover {
-            background-image: url("game/menus/assets/ui/button_borderless_lighthover.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_lighthover.png");
         }
 
         .world-menu-back:active {
-            background-image: url("game/menus/assets/ui/button_borderless_lightpressed.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_lightpressed.png");
             color: white;
         }
 
@@ -112,7 +113,6 @@ class WorldMenu:
         .world-menu-title {
             margin: 0;
             padding-right: 12px;
-
             color: white;
             font-family: "Mojangles", monospace;
             font-size: 30px;
@@ -137,26 +137,15 @@ class WorldMenu:
             flex: 1;
             max-width: 230px;
             min-width: 0;
-
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 12px;
-
             padding: 8px 12px;
-            box-sizing: border-box;
-
-            border: 0;
-
-            background-color: transparent;
-            background-image: url("game/menus/assets/ui/button_borderless_light.png");
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-
+            border-image-source: url("game/menus/assets/ui/button_borderless_light.png");
             color: #454545;
             font-family: "Mojangles", monospace;
             font-size: 21px;
-
             cursor: pointer;
         }
 
@@ -168,54 +157,48 @@ class WorldMenu:
         }
 
         .world-menu-tab:hover {
-            background-image: url("game/menus/assets/ui/button_borderless_lighthover.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_lighthover.png");
         }
 
         .world-menu-tab:active {
-            background-image: url("game/menus/assets/ui/button_borderless_lightpressed.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_lightpressed.png");
             color: white;
         }
 
         .world-menu-tab.selected {
-            background-image: url("game/menus/assets/ui/button_borderless_dark.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_dark.png");
             color: white;
             text-shadow: 1px 1px 0 #222222;
         }
 
-        /* CONTENT AREA */
+        /* CONTENT */
 
         .world-menu-content {
             flex: 1;
             min-height: 0;
-
             display: flex;
             flex-direction: column;
-
             background-color: rgba(20, 20, 20, 0.8);
             background-image: url("game/menus/assets/ui/button_borderless_dark.png");
             background-size: 100% 100%;
             background-repeat: no-repeat;
-
             border: 1px solid #111111;
         }
 
         .world-menu-tab-panel {
             flex: 1;
             min-height: 0;
-
             display: none;
             flex-direction: column;
         }
 
         .world-menu-empty {
             flex: 1;
-
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: 12px;
-
             text-align: center;
         }
 
@@ -253,32 +236,23 @@ class WorldMenu:
             align-items: center;
             justify-content: center;
             gap: 9px;
-
             width: 220px;
             max-width: 45%;
             height: 50px;
-
-            box-sizing: border-box;
-            border: 0;
-
-            background-color: transparent;
-            background-image: url("game/menus/assets/ui/button_borderless_light.png");
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-
+            padding: 5px 12px;
+            border-image-source: url("game/menus/assets/ui/button_borderless_light.png");
             color: #454545;
             font-family: "Mojangles", monospace;
             font-size: 19px;
-
             cursor: pointer;
         }
 
         .world-menu-action:hover:not(:disabled) {
-            background-image: url("game/menus/assets/ui/button_borderless_lighthover.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_lighthover.png");
         }
 
         .world-menu-action:active:not(:disabled) {
-            background-image: url("game/menus/assets/ui/button_borderless_lightpressed.png");
+            border-image-source: url("game/menus/assets/ui/button_borderless_lightpressed.png");
             color: white;
         }
 
@@ -339,8 +313,6 @@ class WorldMenu:
         img.alt = alt
         img.draggable = False
 
-        # Remove missing images rather than displaying
-        # broken-image placeholders.
         error_proxy = create_proxy(
             lambda event, image=img: image.remove()
         )
@@ -357,13 +329,10 @@ class WorldMenu:
     def build_screen(self):
         self.root = document.createElement("div")
         self.root.className = "world-menu-screen"
-
         self.container.appendChild(self.root)
 
-        # Main panel
         self.panel = document.createElement("div")
         self.panel.className = "world-menu-panel"
-
         self.root.appendChild(self.panel)
 
         self.build_header()
@@ -378,10 +347,8 @@ class WorldMenu:
     def build_header(self):
         header = document.createElement("div")
         header.className = "world-menu-header"
-
         self.panel.appendChild(header)
 
-        # Back button
         self.back_button = document.createElement("button")
         self.back_button.type = "button"
         self.back_button.className = "world-menu-back"
@@ -397,23 +364,18 @@ class WorldMenu:
         self.back_click_proxy = create_proxy(self.handle_back)
 
         self.back_button.addEventListener(
-            "click",
-            self.back_click_proxy
+            "click", self.back_click_proxy
         )
 
         header.appendChild(self.back_button)
 
-        # Title
         self.title = document.createElement("h1")
         self.title.className = "world-menu-title"
         self.title.textContent = "Play"
-
         header.appendChild(self.title)
 
-        # Spacer for balanced centering
         spacer = document.createElement("div")
         spacer.className = "world-menu-header-spacer"
-
         header.appendChild(spacer)
 
     # ----------------------------------
@@ -423,7 +385,6 @@ class WorldMenu:
     def build_tabs(self):
         self.tabs = document.createElement("div")
         self.tabs.className = "world-menu-tabs"
-
         self.panel.appendChild(self.tabs)
 
         tab_data = [
@@ -443,7 +404,6 @@ class WorldMenu:
 
             text = document.createElement("span")
             text.textContent = label
-
             button.appendChild(text)
 
             proxy = create_proxy(
@@ -452,11 +412,9 @@ class WorldMenu:
             )
 
             self.tab_click_proxies.append(proxy)
-
             button.addEventListener("click", proxy)
 
             self.tabs.appendChild(button)
-
             self.tab_buttons[tab_id] = button
 
     # ----------------------------------
@@ -466,10 +424,8 @@ class WorldMenu:
     def build_content(self):
         self.content = document.createElement("div")
         self.content.className = "world-menu-content"
-
         self.panel.appendChild(self.content)
 
-        # Worlds
         self.worlds_panel = self.create_tab_panel(
             "worlds",
             "No worlds yet",
@@ -477,7 +433,6 @@ class WorldMenu:
             "worldsIcon.png"
         )
 
-        # Realms
         self.realms_panel = self.create_tab_panel(
             "realms",
             "Realms",
@@ -485,7 +440,6 @@ class WorldMenu:
             "realmsIcon.png"
         )
 
-        # Servers
         self.servers_panel = self.create_tab_panel(
             "servers",
             "No servers added",
@@ -496,32 +450,25 @@ class WorldMenu:
     def create_tab_panel(self, tab_id, title, description, icon):
         panel = document.createElement("div")
         panel.className = "world-menu-tab-panel"
-
         self.content.appendChild(panel)
 
         empty = document.createElement("div")
         empty.className = "world-menu-empty"
-
         panel.appendChild(empty)
 
-        empty.appendChild(
-            self.make_image(icon, title)
-        )
+        empty.appendChild(self.make_image(icon, title))
 
         heading = document.createElement("div")
         heading.className = "world-menu-empty-title"
         heading.textContent = title
-
         empty.appendChild(heading)
 
         detail = document.createElement("div")
         detail.className = "world-menu-empty-description"
         detail.textContent = description
-
         empty.appendChild(detail)
 
         self.tab_panels[tab_id] = panel
-
         return panel
 
     # ----------------------------------
@@ -531,10 +478,8 @@ class WorldMenu:
     def build_footer(self):
         self.footer = document.createElement("div")
         self.footer.className = "world-menu-footer"
-
         self.panel.appendChild(self.footer)
 
-        # Create New (worlds)
         self.create_button = document.createElement("button")
         self.create_button.type = "button"
         self.create_button.className = "world-menu-action"
@@ -546,7 +491,6 @@ class WorldMenu:
 
         self.footer.appendChild(self.create_button)
 
-        # Add Server
         self.add_server_button = document.createElement("button")
         self.add_server_button.type = "button"
         self.add_server_button.className = "world-menu-action"
@@ -557,8 +501,8 @@ class WorldMenu:
 
         add_text = document.createElement("span")
         add_text.textContent = "Add Server"
-
         self.add_server_button.appendChild(add_text)
+
         self.add_server_button.disabled = True
         self.add_server_button.title = (
             "Server management is not implemented yet."
@@ -577,10 +521,11 @@ class WorldMenu:
         self.active_tab = tab_id
 
         for name, button in self.tab_buttons.items():
-            if name == tab_id:
-                button.className = "world-menu-tab selected"
-            else:
-                button.className = "world-menu-tab"
+            button.className = (
+                "world-menu-tab selected"
+                if name == tab_id
+                else "world-menu-tab"
+            )
 
         for name, panel in self.tab_panels.items():
             panel.style.display = (
@@ -614,3 +559,5 @@ class WorldMenu:
 
     def handle_back(self, event=None):
         self.on_back()
+        
+
