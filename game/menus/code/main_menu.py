@@ -225,48 +225,48 @@ class MainMenu:
     def add_menu_buttons(self):
         style = document.createElement("style")
         style.textContent = """
-        @font-face {
-            font-family: "Minecraftia";
-            src: url("game/menus/assets/fonts/minecraftia.ttf") format("truetype");
-            font-weight: normal;
-            font-style: normal;
-            font-display: swap;
-            font-color:#4C4C4C;
-        }
+        
+            @font-face {
+                font-family: "Minecraftia";
+                src: url("game/menus/assets/fonts/minecraftia.ttf") format("truetype");
+                font-weight: normal;
+                font-style: normal;
+                font-display: swap;
+            }
 
-        .minecraft-menu-button {
-            width: 450px;
-            max-width: 90vw;
-            height: 84px;
-            padding: 0 24px;
-            box-sizing: border-box;
+            .minecraft-menu-button {
+                width: 450px;
+                max-width: 90vw;
+                height: 84px;
+                padding: 0 24px;
+                box-sizing: border-box;
 
-            border: 5px solid transparent;
-            border-image-source: url("game/menus/assets/buttons/classic-button.png");
-            border-image-slice: 1;
-            border-image-width: 5px;
-            border-image-repeat: stretch;
+                border: 5px solid transparent;
+                border-image-source: url("game/menus/assets/buttons/classic-button.png");
+                border-image-slice: 1;
+                border-image-width: 5px;
+                border-image-repeat: stretch;
 
-            background-color: #C6C6C6;
-            box-shadow: 0 0 0 1px #1E1E1F;
+                background-color: #C6C6C6;
+                box-shadow: 0 0 0 1px #1E1E1F;
 
-            color: white;
-            font-family: "Minecraftia", "Mojangles", monospace;
-            font-size: 32px;
-            font-weight: normal;
-            text-shadow: 2px 2px 0 #3F3F3F;
+                color: #4C4C4C;
+                font-family: "Minecraftia", "Mojangles", monospace;
+                font-size: 32px;
+                font-weight: normal;
+                text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.12);
 
-            cursor: pointer;
-        }
+                cursor: pointer;
+            }
 
-        .minecraft-menu-button:hover {
-            border-image-source: url("game/menus/assets/buttons/classic-button-hover.png");
-            background-color: #D0C5C0;
-        }
+            .minecraft-menu-button:hover {
+                background-color: #CBCBCB;
+            }
 
-        .minecraft-menu-button:active {
-            border-image-source: url("game/menus/assets/buttons/classic-button-pressed.png");
-        }
+            .minecraft-menu-button:active {
+                background-color: #BFBFBF;
+            }
+
         """
 
         document.head.appendChild(style)
