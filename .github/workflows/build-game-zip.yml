@@ -20,8 +20,6 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Build versioned game ZIP
-        env:
-          BUILD_ID: ${{ github.sha }}
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -29,18 +27,19 @@ jobs:
           import os
 
           source = Path("game")
-          build_id = os.environ["BUILD_ID"]
-          output = Path(f"game-build-{build_id}.zip")
-          Path("game.zip").unlink(missing_ok=True)
+          build_name = f"game-build-{os.environ['GITHUB_SHA']}.zip"
+          output = Path(build_name)
+
           if not source.is_dir():
               raise RuntimeError("The game/ directory was not found!")
 
-          # Remove previous generated archives.
-          for old in Path(".").glob("game-build-*.zip"):
-              if old != output:
-                  old.unlink()
+          # Remove previous versioned builds.
+          for old_build in Path(".").glob("game-build-*.zip"):
+              old_build.unlink()
 
-          # Build ZIP.
+          # Remove the original unversioned ZIP.
+          Path("game.zip").unlink(missing_ok=True)
+
           with ZipFile(
               output,
               "w",
@@ -67,32 +66,37 @@ jobs:
 
                   archive.write(path, relative)
 
-          print(f"Successfully built {output}")
-
-          # Update the PyScript ZIP reference.
-          index = Path("index.html")
-          html = index.read_text(encoding="utf-8")
-
-          old_mapping = '"./game.zip": "./*"'
-          new_mapping = f'"./{output.name}": "./*"'
-
-          if html.count(old_mapping) != 1:
-              raise RuntimeError(
-                  "Could not find exactly one original game.zip mapping "
-                  "in index.html!"
-              )
-
-          html = html.replace(old_mapping, new_mapping)
-          index.write_text(html, encoding="utf-8")
-
-          print(f"Updated index.html to use {output.name}")
-
-          with ZipFile(output, "r") as archive:
-              for name in archive.namelist():
-                  print(name)
+          print(f"Successfully built {build_name}")
           PY
 
-      - name: Commit updated files
+      - name: Update index.html
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os
+
+          index = Path("index.html")
+          content = index.read_text()
+
+          old = '"./game.zip": "./*"'
+          new = f'"./game-build-{os.environ["GITHUB_SHA"]}.zip": "./*"'
+
+          if old in content:
+              content = content.replace(old, new)
+          else:
+              import re
+              content, count = re.subn(
+                  r'"./game-build-[^"]+\.zip": "./\*"',
+                  new,
+                  content
+              )
+              if count == 0:
+                  raise RuntimeError("Could not find the ZIP mapping in index.html!")
+
+          index.write_text(content)
+          PY
+
+      - name: Commit updated ZIP and index
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
