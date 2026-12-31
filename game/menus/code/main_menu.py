@@ -98,6 +98,7 @@ class MainMenu:
 
         # Animation
         self.rotation = 0
+        seelf.last_timestamp = None
         self.animate_proxy = create_proxy(self.animate)
 
         window.requestAnimationFrame(self.animate_proxy)
@@ -232,8 +233,14 @@ class MainMenu:
         self.resize()
 
     def animate(self, timestamp):
-        # Horizontal rotation (preferred direction)
-        self.rotation -= 0.002
+        # Frame-rate-independent rotation: 2 degrees per second
+        if self.last_timestamp is None:
+            self.last_timestamp = timestamp
+
+        delta_time = (timestamp - self.last_timestamp) / 1000
+        self.last_timestamp = timestamp
+
+        self.rotation -= math.radians(2) * delta_time
         self.camera.rotation.y = self.rotation
 
         # Gentle vertical movement
@@ -241,7 +248,6 @@ class MainMenu:
             0.06 * math.sin(timestamp * 0.0002)
         )
 
-        # Keep the horizon level
         self.camera.rotation.z = 0
 
         self.renderer.render(self.scene, self.camera)
