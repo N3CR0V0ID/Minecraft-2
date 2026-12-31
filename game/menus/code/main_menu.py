@@ -33,10 +33,16 @@ class MainMenu:
         # Independent renderer
         self.renderer = js_new(THREE.WebGLRenderer)
 
-        self.renderer.setSize(
-            window.innerWidth,
-            window.innerHeight
-        )
+        document.body.appendChild(self.renderer.domElement)
+
+        # Match the renderer to the actual canvas size
+        width = self.renderer.domElement.clientWidth
+        height = self.renderer.domElement.clientHeight
+
+        self.renderer.setSize(width, height, False)
+
+        self.camera.aspect = width / height
+        self.camera.updateProjectionMatrix()
 
         document.body.appendChild(self.renderer.domElement)
 
