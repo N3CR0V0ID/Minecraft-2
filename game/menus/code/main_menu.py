@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 6")
+print("MAIN MENU VERSION 7")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -35,7 +35,7 @@ class MainMenu:
         # Independent renderer
         self.renderer = js_new(THREE.WebGLRenderer)
 
-        # Container keeps the fullscreen button with the canvas
+        # Container keeps menu elements together
         self.container = document.createElement("div")
         self.container.style.position = "relative"
 
@@ -51,6 +51,9 @@ class MainMenu:
 
         # Fullscreen button
         self.add_fullscreen_button()
+
+        # Title logo
+        self.add_title()
 
         # Fullscreen change handling
         self.fullscreen_change_proxy = create_proxy(
@@ -99,6 +102,7 @@ class MainMenu:
         # Animation
         self.rotation = 0
         self.last_timestamp = None
+
         self.animate_proxy = create_proxy(self.animate)
 
         window.requestAnimationFrame(self.animate_proxy)
@@ -166,6 +170,34 @@ class MainMenu:
         )
 
         self.container.appendChild(self.fullscreen_button)
+
+    def add_title(self):
+        self.title_image = document.createElement("img")
+
+        self.title_image.src = (
+            "game/menus/assets/logos/title.png"
+        )
+
+        self.title_image.alt = "Minecraft 2"
+
+        self.title_image.setAttribute(
+            "style",
+            """
+            position: absolute;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50%;
+            max-width: 650px;
+            max-height: 25vh;
+            height: auto;
+            object-fit: contain;
+            z-index: 5;
+            pointer-events: none;
+            """
+        )
+
+        self.container.appendChild(self.title_image)
 
     def toggle_fullscreen(self, event):
         if document.fullscreenElement:
@@ -237,7 +269,10 @@ class MainMenu:
         if self.last_timestamp is None:
             self.last_timestamp = timestamp
 
-        delta_time = (timestamp - self.last_timestamp) / 1000
+        delta_time = (
+            timestamp - self.last_timestamp
+        ) / 1000
+
         self.last_timestamp = timestamp
 
         self.rotation -= math.radians(2) * delta_time
@@ -248,6 +283,7 @@ class MainMenu:
             0.06 * math.sin(timestamp * 0.0002)
         )
 
+        # Keep the horizon level
         self.camera.rotation.z = 0
 
         self.renderer.render(self.scene, self.camera)
