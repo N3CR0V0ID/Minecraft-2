@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 4")
+print("MAIN MENU VERSION 5")
 
 from js import THREE, document, window, Reflect, Array
 from pyodide.ffi import create_proxy
@@ -33,18 +33,32 @@ class MainMenu:
         # Independent renderer
         self.renderer = js_new(THREE.WebGLRenderer)
 
-        document.body.appendChild(self.renderer.domElement)
+        # Container keeps the fullscreen button with the canvas
+        self.container = document.createElement("div")
+        self.container.style.position = "relative"
 
-        # Match the renderer to the actual canvas size
-        width = self.renderer.domElement.clientWidth
-        height = self.renderer.domElement.clientHeight
+        self.container.appendChild(self.renderer.domElement)
+        document.body.appendChild(self.container)
 
-        self.renderer.setSize(width, height, False)
+        # Set canvas size
+        self.resize()
 
-        self.camera.aspect = width / height
-        self.camera.updateProjectionMatrix()
+        # Browser resizing
+        self.resize_proxy = create_proxy(self.resize)
+        window.addEventListener("resize", self.resize_proxy)
 
-        document.body.appendChild(self.renderer.domElement)
+        # Fullscreen button
+        self.add_fullscreen_button()
+
+        # Fullscreen change handling
+        self.fullscreen_change_proxy = create_proxy(
+            self.update_fullscreen
+        )
+
+        document.addEventListener(
+            "fullscreenchange",
+            self.fullscreen_change_proxy
+        )
 
         # Temporary background while panorama loads
         self.scene.background = js_new(THREE.Color, 0x78A7FF)
@@ -57,12 +71,12 @@ class MainMenu:
         images = Array.new()
 
         # Three.js cube face order
-        images.push("panorama_1.png")  # Right
-        images.push("panorama_3.png")  # Left
-        images.push("panorama_4.png")  # Sky
-        images.push("panorama_5.png")  # Water / bottom
-        images.push("panorama_2.png")  # Back
-        images.push("panorama_0.png")  # Front
+        images.push("panorama_1.png")
+        images.push("panorama_3.png")
+        images.push("panorama_4.png")
+        images.push("panorama_5.png")
+        images.push("panorama_2.png")
+        images.push("panorama_0.png")
 
         # Keep callbacks alive
         self.load_proxy = create_proxy(self.panorama_loaded)
@@ -98,12 +112,123 @@ class MainMenu:
 
     def panorama_error(self, error):
         self.set_status(
-            "PANORAMA FAILED TO LOAD. Check the image paths and files."
+            "PANORAMA FAILED TO LOAD. Check image paths and files."
         )
         print("Panorama error:", error)
 
+    def resize(self, event=None):
+        canvas = self.renderer.domElement
+
+        width = canvas.clientWidth
+        height = canvas.clientHeight
+
+        if width <= 0 or height <= 0:
+            return
+
+        self.renderer.setSize(width, height, False)
+
+        self.camera.aspect = width / height
+        self.camera.updateProjectionMatrix()
+
+    def add_fullscreen_button(self):
+        self.fullscreen_button = document.createElement("button")
+        self.fullscreen_button.textContent = "Fullscreen"
+
+        self.fullscreen_button.setAttribute(
+            "style",
+            """
+            position: absolute;
+            top: 40px;
+            right: 15px;
+            z-index: 10000;
+            padding: 10px 16px;
+            background: #333333;
+            color: white;
+            border: 1px solid #888888;
+            border-radius: 4px;
+            cursor: pointer;
+            font: 14px Arial, sans-serif;
+            """
+        )
+
+        self.fullscreen_click_proxy = create_proxy(
+            self.toggle_fullscreen
+        )
+
+        self.fullscreen_button.addEventListener(
+            "click",
+            self.fullscreen_click_proxy
+        )
+
+        self.container.appendChild(self.fullscreen_button)
+
+    def toggle_fullscreen(self, event):
+        if document.fullscreenElement:
+            document.exitFullscreen()
+        else:
+            self.container.requestFullscreen()
+
+    def update_fullscreen(self, event=None):
+        canvas = self.renderer.domElement
+
+        if document.fullscreenElement == self.container:
+            # Fullscreen mode
+            self.container.style.setProperty(
+                "width", "100vw", "important"
+            )
+            self.container.style.setProperty(
+                "height", "100vh", "important"
+            )
+            self.container.style.setProperty(
+                "margin", "0", "important"
+            )
+            self.container.style.setProperty(
+                "padding", "0", "important"
+            )
+            self.container.style.setProperty(
+                "background", "#000000", "important"
+            )
+
+            canvas.style.setProperty(
+                "width", "100vw", "important"
+            )
+            canvas.style.setProperty(
+                "height", "100vh", "important"
+            )
+            canvas.style.setProperty(
+                "margin", "0", "important"
+            )
+            canvas.style.setProperty(
+                "border", "0", "important"
+            )
+            canvas.style.setProperty(
+                "border-radius", "0", "important"
+            )
+
+            self.fullscreen_button.textContent = "Exit Fullscreen"
+            self.fullscreen_button.style.top = "15px"
+
+        else:
+            # Normal mode
+            self.container.removeAttribute("style")
+            self.container.style.position = "relative"
+
+            for prop in [
+                "width",
+                "height",
+                "margin",
+                "border",
+                "border-radius"
+            ]:
+                canvas.style.removeProperty(prop)
+
+            self.fullscreen_button.textContent = "Fullscreen"
+            self.fullscreen_button.style.top = "40px"
+
+        self.resize()
+
     def animate(self, timestamp):
-        self.rotation += 0.002
+        self.rotation -= 0.002
         self.camera.rotation.y = self.rotation
 
         self.renderer.render(self.scene, self.camera)
