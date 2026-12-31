@@ -31,7 +31,7 @@ jobs:
           source = Path("game")
           build_id = os.environ["BUILD_ID"]
           output = Path(f"game-build-{build_id}.zip")
-
+          Path("game.zip").unlink(missing_ok=True)
           if not source.is_dir():
               raise RuntimeError("The game/ directory was not found!")
 
