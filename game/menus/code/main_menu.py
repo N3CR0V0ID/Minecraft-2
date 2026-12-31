@@ -98,7 +98,7 @@ class MainMenu:
 
         # Animation
         self.rotation = 0
-        seelf.last_timestamp = None
+        self.last_timestamp = None
         self.animate_proxy = create_proxy(self.animate)
 
         window.requestAnimationFrame(self.animate_proxy)
