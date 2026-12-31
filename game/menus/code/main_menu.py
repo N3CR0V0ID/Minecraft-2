@@ -227,9 +227,9 @@ class MainMenu:
 
         button_style.textContent = """
             .minecraft-menu-button {
-                width: 320px;
-                height: 52px;
-                padding: 0 20px;
+                width: 450px;
+                height: 84px;
+                padding: 0 8px;
                 box-sizing: border-box;
 
                 /* Nine-slice rendering */
