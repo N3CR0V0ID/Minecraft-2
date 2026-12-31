@@ -19,18 +19,28 @@ jobs:
       - name: Get repository
         uses: actions/checkout@v6
 
-      - name: Build game.zip
+      - name: Build versioned game ZIP
+        env:
+          BUILD_ID: ${{ github.sha }}
         run: |
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
+          import os
 
           source = Path("game")
-          output = Path("game.zip")
+          build_id = os.environ["BUILD_ID"]
+          output = Path(f"game-build-{build_id}.zip")
 
           if not source.is_dir():
               raise RuntimeError("The game/ directory was not found!")
 
+          # Remove previous generated archives.
+          for old in Path(".").glob("game-build-*.zip"):
+              if old != output:
+                  old.unlink()
+
+          # Build ZIP.
           with ZipFile(
               output,
               "w",
@@ -45,12 +55,10 @@ jobs:
 
                   relative = path.relative_to(source).as_posix()
 
-                  # Preserve directory structure, including empty folders.
                   if path.is_dir():
                       archive.writestr(relative.rstrip("/") + "/", "")
                       continue
 
-                  # Ignore scaffolding and Python cache files.
                   if path.name == "PLACEHOLDER.txt":
                       continue
 
@@ -59,23 +67,41 @@ jobs:
 
                   archive.write(path, relative)
 
-          print("Successfully built game.zip")
+          print(f"Successfully built {output}")
+
+          # Update the PyScript ZIP reference.
+          index = Path("index.html")
+          html = index.read_text(encoding="utf-8")
+
+          old_mapping = '"./game.zip": "./*"'
+          new_mapping = f'"./{output.name}": "./*"'
+
+          if html.count(old_mapping) != 1:
+              raise RuntimeError(
+                  "Could not find exactly one original game.zip mapping "
+                  "in index.html!"
+              )
+
+          html = html.replace(old_mapping, new_mapping)
+          index.write_text(html, encoding="utf-8")
+
+          print(f"Updated index.html to use {output.name}")
 
           with ZipFile(output, "r") as archive:
               for name in archive.namelist():
                   print(name)
           PY
 
-      - name: Commit updated ZIP
+      - name: Commit updated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add game.zip
+          git add -A
 
           if git diff --cached --quiet; then
-            echo "game.zip has not changed."
+            echo "No changes to commit."
           else
-            git commit -m "Build game.zip"
+            git commit -m "Build versioned game ZIP"
             git push origin "HEAD:${GITHUB_REF}"
           fi
