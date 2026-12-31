@@ -1,6 +1,7 @@
 
 print("MAIN MENU VERSION 5")
 
+import math
 from js import THREE, document, window, Reflect, Array
 from pyodide.ffi import create_proxy
 
@@ -22,7 +23,7 @@ class MainMenu:
         # Camera
         self.camera = js_new(
             THREE.PerspectiveCamera,
-            100,
+            70,
             window.innerWidth / window.innerHeight,
             0.1,
             100
@@ -227,14 +228,19 @@ class MainMenu:
 
         self.resize()
 
-    def animate(self, timestamp):
+        def animate(self, timestamp):
         self.rotation -= 0.002
+
         self.camera.rotation.y = self.rotation
+
+        # Slowly look up and down
+        self.camera.rotation.x = (
+            0.35 * math.sin(timestamp * 0.00035)
+        )
 
         self.renderer.render(self.scene, self.camera)
 
         window.requestAnimationFrame(self.animate_proxy)
-
 
 def start():
     return MainMenu()
