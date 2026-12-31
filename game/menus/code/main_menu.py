@@ -231,6 +231,7 @@ class MainMenu:
             font-weight: normal;
             font-style: normal;
             font-display: swap;
+            font-color:#4C4C4C;
         }
 
         .minecraft-menu-button {
