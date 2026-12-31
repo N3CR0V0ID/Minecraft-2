@@ -56,8 +56,13 @@ class MainMenu:
 
         images = Array.new()
 
-        for i in range(6):
-            images.push(f"panorama_{i}.png")
+        # Three.js cube face order
+        images.push("panorama_1.png")  # Right
+        images.push("panorama_3.png")  # Left
+        images.push("panorama_4.png")  # Sky
+        images.push("panorama_5.png")  # Water / bottom
+        images.push("panorama_2.png")  # Back
+        images.push("panorama_0.png")  # Front
 
         # Keep callbacks alive
         self.load_proxy = create_proxy(self.panorama_loaded)
