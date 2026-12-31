@@ -1,5 +1,5 @@
 
-print("MAIN MENU VERSION 10")
+print("MAIN MENU VERSION 11")
 
 import math
 from js import THREE, document, window, Reflect, Array
@@ -222,76 +222,79 @@ class MainMenu:
     # MAIN MENU BUTTONS
     # ----------------------------------
 
-    
-def add_menu_buttons(self):
-    style = document.createElement("style")
-    style.textContent = """
-    @font-face {
-        font-family: "Minecraftia";
-        src: url("game/menus/assets/fonts/Minecraftia.ttf") format("truetype");
-        font-weight: normal;
-        font-style: normal;
-        font-display: swap;
-    }
+    def add_menu_buttons(self):
+        style = document.createElement("style")
+        style.textContent = """
+        @font-face {
+            font-family: "Minecraftia";
+            src: url("game/menus/assets/fonts/minecraftia.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
 
-    .minecraft-menu-button {
-        width: 450px;
-        max-width: 90vw;
-        height: 84px;
-        padding: 0 24px;
-        box-sizing: border-box;
+        .minecraft-menu-button {
+            width: 450px;
+            max-width: 90vw;
+            height: 84px;
+            padding: 0 24px;
+            box-sizing: border-box;
 
-        border: 5px solid transparent;
-        border-image-source: url("game/menus/assets/buttons/classic-button.png");
-        border-image-slice: 1;
-        border-image-width: 5px;
-        border-image-repeat: stretch;
+            border: 5px solid transparent;
+            border-image-source: url("game/menus/assets/buttons/classic-button.png");
+            border-image-slice: 1;
+            border-image-width: 5px;
+            border-image-repeat: stretch;
 
-        background-color: #C6C6C6;
-        box-shadow: 0 0 0 1px #1E1E1F;
+            background-color: #C6C6C6;
+            box-shadow: 0 0 0 1px #1E1E1F;
 
-        color: white;
-        font-family: "Minecraftia", "Mojangles", monospace;
-        font-size: 32px;
-        font-weight: normal;
-        text-shadow: 2px 2px 0 #3F3F3F;
+            color: white;
+            font-family: "Minecraftia", "Mojangles", monospace;
+            font-size: 32px;
+            font-weight: normal;
+            text-shadow: 2px 2px 0 #3F3F3F;
 
-        cursor: pointer;
-    }
+            cursor: pointer;
+        }
 
-    .minecraft-menu-button:hover {
-        border-image-source: url("game/menus/assets/buttons/classic-button-hover.png");
-        background-color: #D0C5C0;
-    }
+        .minecraft-menu-button:hover {
+            border-image-source: url("game/menus/assets/buttons/classic-button-hover.png");
+            background-color: #D0C5C0;
+        }
 
-    .minecraft-menu-button:active {
-        border-image-source: url("game/menus/assets/buttons/classic-button-pressed.png");
-    }
-    """
-    document.head.appendChild(style)
+        .minecraft-menu-button:active {
+            border-image-source: url("game/menus/assets/buttons/classic-button-pressed.png");
+        }
+        """
 
-    self.button_container = document.createElement("div")
-    self.button_container.style.cssText = (
-        "position:absolute;"
-        "top:43%;"
-        "left:50%;"
-        "transform:translateX(-50%);"
-        "display:flex;"
-        "flex-direction:column;"
-        "align-items:center;"
-        "gap:10px;"
-        "z-index:20;"
-    )
+        document.head.appendChild(style)
 
-    self.container.appendChild(self.button_container)
+        self.button_container = document.createElement("div")
+        self.button_container.style.cssText = (
+            "position:absolute;"
+            "top:43%;"
+            "left:50%;"
+            "transform:translateX(-50%);"
+            "display:flex;"
+            "flex-direction:column;"
+            "align-items:center;"
+            "gap:10px;"
+            "z-index:20;"
+        )
 
-    for label in ("Play", "Settings", "Browse"):
-        button = document.createElement("button")
-        button.type = "button"
-        button.className = "minecraft-menu-button"
-        button.textContent = label
-        self.button_container.appendChild(button)
+        self.container.appendChild(self.button_container)
 
+        for label in ("Play", "Settings", "Browse"):
+            button = document.createElement("button")
+            button.type = "button"
+            button.className = "minecraft-menu-button"
+            button.textContent = label
+            self.button_container.appendChild(button)
+
+    # ----------------------------------
+    # FULLSCREEN ACTIONS
+    # ----------------------------------
 
     def toggle_fullscreen(self, event):
         if document.fullscreenElement:
