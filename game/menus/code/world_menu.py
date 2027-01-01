@@ -1,5 +1,7 @@
 
-print("WORLD MENU VERSION 6")
+print("WORLD MENU VERSION 7")
+
+import random
 
 from js import document
 from pyodide.ffi import create_proxy
@@ -31,7 +33,6 @@ class WorldMenu:
 
     def add_styles(self):
         style = document.createElement("style")
-
         style.textContent = """
         .world-menu-screen {
             position: absolute;
@@ -44,7 +45,6 @@ class WorldMenu:
         }
 
         /* MAIN PANEL */
-
         .world-menu-panel {
             position: absolute;
             inset: 5% 4%;
@@ -60,7 +60,6 @@ class WorldMenu:
         }
 
         /* NINE-SLICE BUTTON BASE */
-
         .world-menu-back,
         .world-menu-tab,
         .world-menu-action {
@@ -74,7 +73,6 @@ class WorldMenu:
         }
 
         /* HEADER */
-
         .world-menu-header {
             display: flex;
             align-items: center;
@@ -125,7 +123,6 @@ class WorldMenu:
         }
 
         /* TABS */
-
         .world-menu-tabs {
             display: flex;
             justify-content: center;
@@ -218,8 +215,15 @@ class WorldMenu:
             font-size: 17px;
         }
 
-        /* FOOTER */
+        /* FRIENDS IMAGE */
+        .world-menu-empty img.world-menu-friends-image {
+            width: 128px;
+            height: 128px;
+            max-width: 35vw;
+            max-height: 35vw;
+        }
 
+        /* FOOTER */
         .world-menu-footer {
             display: flex;
             justify-content: flex-end;
@@ -359,7 +363,6 @@ class WorldMenu:
         self.back_button.appendChild(back_text)
 
         self.back_click_proxy = create_proxy(self.handle_back)
-
         self.back_button.addEventListener(
             "click", self.back_click_proxy
         )
@@ -386,7 +389,7 @@ class WorldMenu:
 
         tab_data = [
             ("worlds", "Worlds", "worldsIcon.png"),
-            ("realms", "Realms", "realmsIcon.png"),
+            ("friends", "Friends", None),
             ("servers", "Servers", "servers.png"),
         ]
 
@@ -395,9 +398,11 @@ class WorldMenu:
             button.type = "button"
             button.className = "world-menu-tab"
 
-            button.appendChild(
-                self.make_image(icon_file, label)
-            )
+            # Some tabs do not need an icon.
+            if icon_file:
+                button.appendChild(
+                    self.make_image(icon_file, label)
+                )
 
             text = document.createElement("span")
             text.textContent = label
@@ -430,12 +435,7 @@ class WorldMenu:
             "worldsIcon.png"
         )
 
-        self.realms_panel = self.create_tab_panel(
-            "realms",
-            "Realms",
-            "Realms support is not connected yet.",
-            "realmsIcon.png"
-        )
+        self.friends_panel = self.create_friends_panel()
 
         self.servers_panel = self.create_tab_panel(
             "servers",
@@ -443,6 +443,47 @@ class WorldMenu:
             "You have not added any servers yet.",
             "servers.png"
         )
+
+    # ----------------------------------
+    # FRIENDS PANEL
+    # ----------------------------------
+
+    def create_friends_panel(self):
+        panel = document.createElement("div")
+        panel.className = "world-menu-tab-panel"
+        self.content.appendChild(panel)
+
+        empty = document.createElement("div")
+        empty.className = "world-menu-empty"
+        panel.appendChild(empty)
+
+        # Pick one of the three images when the menu is created.
+        friends_images = [
+            "friends-1.png",
+            "friends-2.png",
+            "friends-3.png",
+        ]
+
+        selected_image = random.choice(friends_images)
+
+        friends_image = self.make_image(
+            selected_image,
+            "Friends"
+        )
+        friends_image.className = "world-menu-friends-image"
+        empty.appendChild(friends_image)
+
+        heading = document.createElement("div")
+        heading.className = "world-menu-empty-title"
+        heading.textContent = "No friends yet!"
+        empty.appendChild(heading)
+
+        self.tab_panels["friends"] = panel
+        return panel
+
+    # ----------------------------------
+    # STANDARD EMPTY TAB PANEL
+    # ----------------------------------
 
     def create_tab_panel(self, tab_id, title, description, icon):
         panel = document.createElement("div")
