@@ -1,5 +1,5 @@
-# WORLD MENU VERSION 12
-# Adds a world-creation popup to the existing Worlds / Friends / Servers menu.
+# WORLD MENU VERSION 14
+# Adds world options: Play (disabled), Rename, and Delete with confirmation.
 
 import json
 import random
@@ -20,11 +20,14 @@ class WorldMenu:
         self.visible = False
         self.active_tab = "worlds"
         self.worlds = []
+        self.selected_world_index = None
 
         self.tab_buttons = {}
         self.tab_panels = {}
         self.tab_click_proxies = []
         self.image_error_proxies = []
+        self.world_item_click_proxies = []
+        self.modal_click_proxies = []
 
         self.load_worlds()
         self.add_styles()
@@ -266,11 +269,26 @@ class WorldMenu:
             align-items: center;
             justify-content: space-between;
             gap: 16px;
+            width: 100%;
             min-height: 68px;
             box-sizing: border-box;
             padding: 10px 16px;
             background: rgba(25, 25, 25, 0.78);
             border: 2px solid rgba(255, 255, 255, 0.16);
+            color: white;
+            text-align: left;
+            font-family: "Mojangles", monospace;
+            cursor: pointer;
+        }
+
+        .world-menu-world-item:hover {
+            background: rgba(48, 48, 48, 0.92);
+            border-color: rgba(255, 255, 255, 0.34);
+        }
+
+        .world-menu-world-item:focus-visible {
+            outline: 2px solid #FFFFFF;
+            outline-offset: 2px;
         }
 
         .world-menu-world-info {
@@ -477,6 +495,61 @@ class WorldMenu:
             color: white;
         }
 
+        /* WORLD OPTIONS / RENAME / DELETE POPUPS */
+
+        .world-menu-popup-view {
+            display: none;
+        }
+
+        .world-menu-modal-subtitle {
+            margin: -10px 0 20px;
+            color: #BBBBBB;
+            font-size: 16px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .world-menu-modal-message {
+            color: #DDDDDD;
+            font-size: 16px;
+            line-height: 1.5;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .world-menu-modal-option-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .world-menu-modal-option-list .world-menu-action {
+            width: 100%;
+            max-width: none;
+            height: 48px;
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_dark.png"
+            );
+            color: white;
+        }
+
+        .world-menu-modal-option-list .world-menu-action:hover:not(:disabled) {
+            filter: brightness(1.2);
+        }
+
+        .world-menu-modal-option-list .world-menu-action:active:not(:disabled) {
+            filter: brightness(0.85);
+        }
+
+        .world-menu-modal-option-list .world-menu-action:disabled {
+            opacity: 0.38;
+        }
+
+        .world-menu-modal-actions .world-menu-danger {
+            color: #FFB1B1;
+        }
+
         @media (max-width: 600px) {
             .world-menu-topbar {
                 height: 56px;
@@ -609,6 +682,7 @@ class WorldMenu:
         self.build_content()
         self.build_footer()
         self.build_creation_popup()
+        self.build_world_options_popup()
 
     # ----------------------------------
     # TOP BAR
@@ -748,6 +822,14 @@ class WorldMenu:
 
     def refresh_world_list(self):
         """Redraw the Worlds tab using the current saved world data."""
+        # Release the callbacks attached to the previous set of world rows.
+        for proxy in self.world_item_click_proxies:
+            try:
+                proxy.destroy()
+            except Exception:
+                pass
+        self.world_item_click_proxies.clear()
+
         while self.world_list.firstChild:
             self.world_list.removeChild(self.world_list.firstChild)
 
@@ -755,9 +837,15 @@ class WorldMenu:
         self.worlds_empty.style.display = "none" if has_worlds else "flex"
         self.world_list.style.display = "flex" if has_worlds else "none"
 
-        for world in self.worlds:
-            item = document.createElement("div")
+        for index, world in enumerate(self.worlds):
+            item = document.createElement("button")
+            item.type = "button"
             item.className = "world-menu-world-item"
+            item.title = "Open options for " + world["name"]
+            item.setAttribute(
+                "aria-label",
+                "World: " + world["name"] + ". Open world options."
+            )
 
             info = document.createElement("div")
             info.className = "world-menu-world-info"
@@ -776,6 +864,13 @@ class WorldMenu:
             item.appendChild(
                 self.make_image("worldsIcon.png", world["name"])
             )
+
+            click_proxy = create_proxy(
+                lambda event, selected=index:
+                    self.open_world_options(selected)
+            )
+            self.world_item_click_proxies.append(click_proxy)
+            item.addEventListener("click", click_proxy)
 
             self.world_list.appendChild(item)
 
@@ -969,6 +1064,7 @@ class WorldMenu:
         )
 
     def open_creation_popup(self, event=None):
+        self.close_world_options()
         self.creation_error.style.display = "none"
         self.world_name_input.classList.remove("invalid")
         self.world_name_input.value = ""
@@ -1001,6 +1097,272 @@ class WorldMenu:
         self.save_worlds()
         self.refresh_world_list()
         self.close_creation_popup()
+
+    # ----------------------------------
+    # WORLD OPTIONS / RENAME / DELETE POPUP
+    # ----------------------------------
+
+    def add_modal_click(self, button, callback):
+        proxy = create_proxy(callback)
+        self.modal_click_proxies.append(proxy)
+        button.addEventListener("click", proxy)
+
+    def build_world_options_popup(self):
+        self.options_overlay = document.createElement("div")
+        self.options_overlay.className = "world-menu-modal-overlay"
+        self.root.appendChild(self.options_overlay)
+
+        self.options_modal = document.createElement("div")
+        self.options_modal.className = "world-menu-modal"
+        self.options_overlay.appendChild(self.options_modal)
+
+        # Main options view.
+        self.options_view = document.createElement("div")
+        self.options_view.className = "world-menu-popup-view"
+        self.options_modal.appendChild(self.options_view)
+
+        options_title = document.createElement("h2")
+        options_title.className = "world-menu-modal-title"
+        options_title.textContent = "World Options"
+        self.options_view.appendChild(options_title)
+
+        self.options_world_name = document.createElement("div")
+        self.options_world_name.className = "world-menu-modal-subtitle"
+        self.options_view.appendChild(self.options_world_name)
+
+        option_list = document.createElement("div")
+        option_list.className = "world-menu-modal-option-list"
+        self.options_view.appendChild(option_list)
+
+        self.play_world_button = document.createElement("button")
+        self.play_world_button.type = "button"
+        self.play_world_button.className = "world-menu-action"
+        self.play_world_button.textContent = "Play"
+        self.play_world_button.disabled = True
+        self.play_world_button.title = (
+            "World loading will be enabled when gameplay is connected."
+        )
+        option_list.appendChild(self.play_world_button)
+
+        self.rename_world_button = document.createElement("button")
+        self.rename_world_button.type = "button"
+        self.rename_world_button.className = "world-menu-action"
+        self.rename_world_button.textContent = "Rename"
+        option_list.appendChild(self.rename_world_button)
+
+        self.delete_world_button = document.createElement("button")
+        self.delete_world_button.type = "button"
+        self.delete_world_button.className = "world-menu-action"
+        self.delete_world_button.textContent = "Delete"
+        option_list.appendChild(self.delete_world_button)
+
+        options_actions = document.createElement("div")
+        options_actions.className = "world-menu-modal-actions"
+        self.options_view.appendChild(options_actions)
+
+        self.close_options_button = document.createElement("button")
+        self.close_options_button.type = "button"
+        self.close_options_button.className = (
+            "world-menu-action world-menu-modal-cancel"
+        )
+        self.close_options_button.textContent = "Close"
+        options_actions.appendChild(self.close_options_button)
+
+        # Rename view.
+        self.rename_view = document.createElement("div")
+        self.rename_view.className = "world-menu-popup-view"
+        self.options_modal.appendChild(self.rename_view)
+
+        rename_title = document.createElement("h2")
+        rename_title.className = "world-menu-modal-title"
+        rename_title.textContent = "Rename World"
+        self.rename_view.appendChild(rename_title)
+
+        rename_fields = document.createElement("div")
+        rename_fields.className = "world-menu-modal-fields"
+        self.rename_view.appendChild(rename_fields)
+
+        rename_label = document.createElement("label")
+        rename_label.className = "world-menu-modal-field"
+        rename_label.textContent = "World Name"
+        rename_fields.appendChild(rename_label)
+
+        self.rename_world_input = document.createElement("input")
+        self.rename_world_input.type = "text"
+        self.rename_world_input.className = "world-menu-modal-input"
+        self.rename_world_input.maxLength = 32
+        self.rename_world_input.autocomplete = "off"
+        rename_label.appendChild(self.rename_world_input)
+
+        self.rename_error = document.createElement("div")
+        self.rename_error.className = "world-menu-modal-error"
+        self.rename_view.appendChild(self.rename_error)
+
+        rename_actions = document.createElement("div")
+        rename_actions.className = "world-menu-modal-actions"
+        self.rename_view.appendChild(rename_actions)
+
+        self.cancel_rename_button = document.createElement("button")
+        self.cancel_rename_button.type = "button"
+        self.cancel_rename_button.className = (
+            "world-menu-action world-menu-modal-cancel"
+        )
+        self.cancel_rename_button.textContent = "Cancel"
+        rename_actions.appendChild(self.cancel_rename_button)
+
+        self.save_rename_button = document.createElement("button")
+        self.save_rename_button.type = "button"
+        self.save_rename_button.className = "world-menu-action"
+        self.save_rename_button.textContent = "Save"
+        rename_actions.appendChild(self.save_rename_button)
+
+        # Delete confirmation view.
+        self.delete_view = document.createElement("div")
+        self.delete_view.className = "world-menu-popup-view"
+        self.options_modal.appendChild(self.delete_view)
+
+        delete_title = document.createElement("h2")
+        delete_title.className = "world-menu-modal-title"
+        delete_title.textContent = "Delete World?"
+        self.delete_view.appendChild(delete_title)
+
+        self.delete_message = document.createElement("div")
+        self.delete_message.className = "world-menu-modal-message"
+        self.delete_view.appendChild(self.delete_message)
+
+        delete_actions = document.createElement("div")
+        delete_actions.className = "world-menu-modal-actions"
+        self.delete_view.appendChild(delete_actions)
+
+        self.cancel_delete_button = document.createElement("button")
+        self.cancel_delete_button.type = "button"
+        self.cancel_delete_button.className = (
+            "world-menu-action world-menu-modal-cancel"
+        )
+        self.cancel_delete_button.textContent = "Cancel"
+        delete_actions.appendChild(self.cancel_delete_button)
+
+        self.confirm_delete_button = document.createElement("button")
+        self.confirm_delete_button.type = "button"
+        self.confirm_delete_button.className = (
+            "world-menu-action world-menu-danger"
+        )
+        self.confirm_delete_button.textContent = "Delete World"
+        delete_actions.appendChild(self.confirm_delete_button)
+
+        # One set of persistent callbacks for these views.
+        self.add_modal_click(
+            self.rename_world_button, self.open_rename_view
+        )
+        self.add_modal_click(
+            self.delete_world_button, self.open_delete_view
+        )
+        self.add_modal_click(
+            self.close_options_button, self.close_world_options
+        )
+        self.add_modal_click(
+            self.cancel_rename_button, self.return_to_world_options
+        )
+        self.add_modal_click(
+            self.save_rename_button, self.handle_save_rename
+        )
+        self.add_modal_click(
+            self.cancel_delete_button, self.return_to_world_options
+        )
+        self.add_modal_click(
+            self.confirm_delete_button, self.handle_confirm_delete
+        )
+
+    def set_options_view(self, view_name):
+        self.options_view.style.display = (
+            "block" if view_name == "options" else "none"
+        )
+        self.rename_view.style.display = (
+            "block" if view_name == "rename" else "none"
+        )
+        self.delete_view.style.display = (
+            "block" if view_name == "delete" else "none"
+        )
+
+    def open_world_options(self, world_index):
+        if world_index < 0 or world_index >= len(self.worlds):
+            return
+
+        self.close_creation_popup()
+        self.selected_world_index = world_index
+        self.options_world_name.textContent = self.worlds[world_index]["name"]
+        self.set_options_view("options")
+        self.options_overlay.style.display = "flex"
+
+    def close_world_options(self, event=None):
+        self.options_overlay.style.display = "none"
+        self.selected_world_index = None
+
+    def return_to_world_options(self, event=None):
+        index = self.selected_world_index
+        if index is None or index >= len(self.worlds):
+            self.close_world_options()
+            return
+
+        self.options_world_name.textContent = self.worlds[index]["name"]
+        self.set_options_view("options")
+
+    def open_rename_view(self, event=None):
+        index = self.selected_world_index
+        if index is None or index >= len(self.worlds):
+            self.close_world_options()
+            return
+
+        self.rename_world_input.value = self.worlds[index]["name"]
+        self.rename_error.style.display = "none"
+        self.rename_world_input.classList.remove("invalid")
+        self.set_options_view("rename")
+        self.rename_world_input.focus()
+        self.rename_world_input.select()
+
+    def handle_save_rename(self, event=None):
+        index = self.selected_world_index
+        if index is None or index >= len(self.worlds):
+            self.close_world_options()
+            return
+
+        new_name = str(self.rename_world_input.value).strip()
+        if not new_name:
+            self.rename_error.textContent = "Please enter a world name."
+            self.rename_error.style.display = "block"
+            self.rename_world_input.classList.add("invalid")
+            self.rename_world_input.focus()
+            return
+
+        self.worlds[index]["name"] = new_name
+        self.save_worlds()
+        self.refresh_world_list()
+        self.options_world_name.textContent = new_name
+        self.set_options_view("options")
+
+    def open_delete_view(self, event=None):
+        index = self.selected_world_index
+        if index is None or index >= len(self.worlds):
+            self.close_world_options()
+            return
+
+        name = self.worlds[index]["name"]
+        self.delete_message.textContent = (
+            'Are you sure you want to delete "' + name + '"? '
+            "This cannot be undone."
+        )
+        self.set_options_view("delete")
+
+    def handle_confirm_delete(self, event=None):
+        index = self.selected_world_index
+        if index is None or index >= len(self.worlds):
+            self.close_world_options()
+            return
+
+        del self.worlds[index]
+        self.save_worlds()
+        self.refresh_world_list()
+        self.close_world_options()
 
     # ----------------------------------
     # TAB SELECTION
@@ -1040,10 +1402,12 @@ class WorldMenu:
         self.root.style.display = "block"
         self.visible = True
         self.close_creation_popup()
+        self.close_world_options()
         self.select_tab("worlds")
 
     def hide(self):
         self.close_creation_popup()
+        self.close_world_options()
         self.root.style.display = "none"
         self.visible = False
 
