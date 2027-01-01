@@ -1,5 +1,5 @@
 
-# WORLD MENU VERSION 9
+# WORLD MENU VERSION 10
 
 import random
 
@@ -45,17 +45,18 @@ class WorldMenu:
         }
 
         /* TOP BAR */
+
         .world-menu-topbar {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 44px;
+            height: 64px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             box-sizing: border-box;
-            padding: 0 12px;
+            padding: 0 16px;
 
             background: #DADADA;
             border-bottom: 2px solid #252525;
@@ -106,9 +107,10 @@ class WorldMenu:
         }
 
         /* MAIN PANEL */
+
         .world-menu-panel {
             position: absolute;
-            inset: 44px 4% 5%;
+            inset: 64px 4% 5%;
             display: flex;
             flex-direction: column;
             gap: 14px;
@@ -121,6 +123,7 @@ class WorldMenu:
         }
 
         /* BUTTON BASE */
+
         .world-menu-back,
         .world-menu-tab,
         .world-menu-action {
@@ -134,16 +137,18 @@ class WorldMenu:
         }
 
         /* TABS */
+
         .world-menu-tabs {
             display: flex;
             justify-content: center;
-            gap: 8px;
-            min-height: 62px;
+            gap: 10px;
+            width: 100%;
+            min-height: 68px;
         }
 
         .world-menu-tab {
             flex: 1;
-            max-width: 230px;
+            max-width: none;
             min-width: 0;
             display: flex;
             align-items: center;
@@ -152,10 +157,10 @@ class WorldMenu:
             padding: 8px 12px;
 
             border-image-source: url(
-                "game/menus/assets/ui/button_borderless_light.png"
+                "game/menus/assets/ui/button_borderless_dark.png"
             );
 
-            color: #454545;
+            color: white;
             font-family: "Mojangles", monospace;
             font-size: 21px;
             cursor: pointer;
@@ -168,28 +173,37 @@ class WorldMenu:
             image-rendering: pixelated;
         }
 
-        .world-menu-tab:hover {
+        .world-menu-tab:hover:not(.selected) {
+            filter: brightness(1.2);
+        }
+
+        .world-menu-tab:active:not(.selected) {
+            filter: brightness(0.9);
+        }
+
+        .world-menu-tab.selected {
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_light.png"
+            );
+            color: #454545;
+            text-shadow: none;
+        }
+
+        .world-menu-tab.selected:hover {
             border-image-source: url(
                 "game/menus/assets/ui/button_borderless_lighthover.png"
             );
         }
 
-        .world-menu-tab:active {
+        .world-menu-tab.selected:active {
             border-image-source: url(
                 "game/menus/assets/ui/button_borderless_lightpressed.png"
             );
             color: white;
         }
 
-        .world-menu-tab.selected {
-            border-image-source: url(
-                "game/menus/assets/ui/button_borderless_dark.png"
-            );
-            color: white;
-            text-shadow: 1px 1px 0 #222222;
-        }
-
         /* CONTENT */
+
         .world-menu-content {
             flex: 1;
             min-height: 0;
@@ -236,6 +250,7 @@ class WorldMenu:
         }
 
         /* FRIENDS BUTTON */
+
         .world-menu-friend-action {
             width: 220px;
             max-width: 220px;
@@ -243,6 +258,7 @@ class WorldMenu:
         }
 
         /* FOOTER */
+
         .world-menu-footer {
             display: flex;
             justify-content: flex-end;
@@ -296,9 +312,11 @@ class WorldMenu:
             image-rendering: pixelated;
         }
 
+        /* MOBILE */
+
         @media (max-width: 600px) {
             .world-menu-topbar {
-                height: 40px;
+                height: 56px;
             }
 
             .world-menu-topbar-title {
@@ -306,7 +324,7 @@ class WorldMenu:
             }
 
             .world-menu-panel {
-                inset: 40px 2% 2%;
+                inset: 56px 2% 2%;
                 padding: 10px;
                 gap: 9px;
             }
