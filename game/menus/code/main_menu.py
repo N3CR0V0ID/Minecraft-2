@@ -218,7 +218,7 @@ class MainMenu:
             left: 50%;
             transform: translateX(-50%);
             width: 50%;
-            max-width: 650px;
+            max-width: 1000px;
             max-height: 25vh;
             height: auto;
             object-fit: contain;
