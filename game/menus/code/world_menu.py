@@ -1,5 +1,5 @@
-# WORLD MENU VERSION 14
-# Adds world options: Play (disabled), Rename, and Delete with confirmation.
+# WORLD MENU VERSION 15
+# Adds distinct popup button hover styling and numeric-only world seeds.
 
 import json
 import random
@@ -484,7 +484,11 @@ class WorldMenu:
         }
 
         .world-menu-modal-actions .world-menu-action:hover:not(:disabled) {
-            filter: brightness(1.2);
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_lighthover.png"
+            );
+            color: #303030;
+            filter: none;
         }
 
         .world-menu-modal-actions .world-menu-action:active:not(:disabled) {
@@ -535,7 +539,11 @@ class WorldMenu:
         }
 
         .world-menu-modal-option-list .world-menu-action:hover:not(:disabled) {
-            filter: brightness(1.2);
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_lighthover.png"
+            );
+            color: #303030;
+            filter: none;
         }
 
         .world-menu-modal-option-list .world-menu-action:active:not(:disabled) {
@@ -1025,6 +1033,11 @@ class WorldMenu:
         self.world_seed_input.placeholder = "Leave blank for a random seed"
         self.world_seed_input.maxLength = 64
         self.world_seed_input.autocomplete = "off"
+        self.world_seed_input.setAttribute("inputmode", "numeric")
+        self.seed_input_proxy = create_proxy(self.sanitize_seed_input)
+        self.world_seed_input.addEventListener(
+            "input", self.seed_input_proxy
+        )
         seed_label.appendChild(self.world_seed_input)
 
         self.creation_error = document.createElement("div")
@@ -1063,10 +1076,26 @@ class WorldMenu:
             "click", self.confirm_creation_proxy
         )
 
+    def sanitize_seed_input(self, event=None):
+        """Keep only digits and an optional minus sign at the start."""
+        raw_seed = str(self.world_seed_input.value)
+        cleaned = []
+
+        for index, character in enumerate(raw_seed):
+            if "0" <= character <= "9":
+                cleaned.append(character)
+            elif character == "-" and index == 0:
+                cleaned.append(character)
+
+        sanitized = "".join(cleaned)
+        if sanitized != raw_seed:
+            self.world_seed_input.value = sanitized
+
     def open_creation_popup(self, event=None):
         self.close_world_options()
         self.creation_error.style.display = "none"
         self.world_name_input.classList.remove("invalid")
+        self.world_seed_input.classList.remove("invalid")
         self.world_name_input.value = ""
         self.world_seed_input.value = ""
         self.creation_overlay.style.display = "flex"
@@ -1085,7 +1114,19 @@ class WorldMenu:
             self.world_name_input.focus()
             return
 
+        self.sanitize_seed_input()
         seed = str(self.world_seed_input.value).strip()
+
+        if seed == "-":
+            self.creation_error.textContent = (
+                "Seed must contain digits."
+            )
+            self.creation_error.style.display = "block"
+            self.world_seed_input.classList.add("invalid")
+            self.world_seed_input.focus()
+            return
+
+        self.world_seed_input.classList.remove("invalid")
         if not seed:
             seed = str(random.randint(-(2 ** 63), (2 ** 63) - 1))
 
