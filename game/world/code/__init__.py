@@ -3,6 +3,7 @@
 
 from .config import WorldConfig
 from .chunks import Chunk
+
 from .blocks import (
     BlockDefinition,
     BlockRegistry,
@@ -10,11 +11,14 @@ from .blocks import (
     AIR_BLOCK_ID
 )
 
+from .generation import WorldGenerator
+
 __all__ = [
     "WorldConfig",
     "Chunk",
     "BlockDefinition",
     "BlockRegistry",
     "create_default_registry",
-    "AIR_BLOCK_ID"
+    "AIR_BLOCK_ID",
+    "WorldGenerator"
 ]
