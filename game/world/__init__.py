@@ -1,9 +1,20 @@
 
 """Minecraft 2 world simulation package."""
 
-from .code import WorldConfig, Chunk
+from .code import (
+    WorldConfig,
+    Chunk,
+    BlockDefinition,
+    BlockRegistry,
+    create_default_registry,
+    AIR_BLOCK_ID
+)
 
 __all__ = [
     "WorldConfig",
-    "Chunk"
+    "Chunk",
+    "BlockDefinition",
+    "BlockRegistry",
+    "create_default_registry",
+    "AIR_BLOCK_ID"
 ]
