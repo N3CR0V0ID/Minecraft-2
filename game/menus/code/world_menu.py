@@ -13,9 +13,10 @@ WORLD_STORAGE_KEY = "minecraft2_saved_worlds"
 
 
 class WorldMenu:
-    def __init__(self, container, on_back):
+    def __init__(self, container, on_back, on_play=None):
         self.container = container
         self.on_back = on_back
+        self.on_play = on_play
 
         self.visible = False
         self.active_tab = "worlds"
@@ -1201,9 +1202,11 @@ class WorldMenu:
         self.play_world_button.type = "button"
         self.play_world_button.className = "world-menu-action"
         self.play_world_button.textContent = "Play"
-        self.play_world_button.disabled = True
+        self.play_world_button.disabled = self.on_play is None
         self.play_world_button.title = (
-            "World loading will be enabled when gameplay is connected."
+            "Start this world."
+            if self.on_play is not None
+            else "World loading is not connected."
         )
         option_list.appendChild(self.play_world_button)
 
@@ -1315,6 +1318,9 @@ class WorldMenu:
 
         # One set of persistent callbacks for these views.
         self.add_modal_click(
+            self.play_world_button, self.handle_play_world
+        )
+        self.add_modal_click(
             self.rename_world_button, self.open_rename_view
         )
         self.add_modal_click(
@@ -1356,6 +1362,27 @@ class WorldMenu:
         self.options_world_name.textContent = self.worlds[world_index]["name"]
         self.set_options_view("options")
         self.options_overlay.style.display = "flex"
+
+    def handle_play_world(self, event=None):
+        """Pass the selected world's saved name and seed to the game."""
+        index = self.selected_world_index
+
+        if index is None or index < 0 or index >= len(self.worlds):
+            return
+
+        if self.on_play is None:
+            print("[WorldMenu] Play callback is not connected.")
+            return
+
+        world_data = dict(self.worlds[index])
+        print(
+            "[WorldMenu] Starting world:",
+            world_data.get("name"),
+            "seed:",
+            world_data.get("seed")
+        )
+
+        self.on_play(world_data)
 
     def close_world_options(self, event=None):
         self.options_overlay.style.display = "none"
