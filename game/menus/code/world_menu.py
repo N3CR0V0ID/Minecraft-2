@@ -1,5 +1,5 @@
 
-print("WORLD MENU VERSION 5")
+print("WORLD MENU VERSION 6")
 
 from js import document
 from pyodide.ffi import create_proxy
@@ -43,7 +43,7 @@ class WorldMenu:
             font-family: "Mojangles", monospace;
         }
 
-        /* TRANSPARENT MAIN PANEL */
+        /* MAIN PANEL */
 
         .world-menu-panel {
             position: absolute;
@@ -53,8 +53,9 @@ class WorldMenu:
             gap: 14px;
             box-sizing: border-box;
             padding: 18px;
+
             background: transparent;
-            border: none;
+            border: 2px solid #C6C6C6;
             outline: none;
         }
 
