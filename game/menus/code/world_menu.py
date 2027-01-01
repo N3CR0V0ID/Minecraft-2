@@ -373,7 +373,7 @@ class WorldMenu:
             justify-content: center;
             box-sizing: border-box;
             padding: 18px;
-            background: rgba(0, 0, 0, 0.62);
+            background: rgba(0, 0, 0, 0.72);
         }
 
         .world-menu-modal {
@@ -381,19 +381,20 @@ class WorldMenu:
             max-width: 100%;
             box-sizing: border-box;
             padding: 22px;
-            background: #DADADA;
-            border: 2px solid #555555;
-            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
-            color: #303030;
+            background: #292929;
+            border: 2px solid #111111;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.65);
+            color: #EEEEEE;
         }
 
         .world-menu-modal-title {
             margin: 0 0 22px;
-            color: #303030;
+            color: #FFFFFF;
             font-family: "Mojangles", monospace;
             font-size: 24px;
             font-weight: normal;
             text-align: center;
+            text-shadow: 2px 2px 0 #111111;
         }
 
         .world-menu-modal-fields {
@@ -406,7 +407,7 @@ class WorldMenu:
             display: flex;
             flex-direction: column;
             gap: 7px;
-            color: #303030;
+            color: #E0E0E0;
             font-size: 17px;
         }
 
@@ -415,28 +416,33 @@ class WorldMenu:
             height: 43px;
             box-sizing: border-box;
             padding: 7px 10px;
-            border: 2px solid #777777;
+            border: 2px solid #666666;
             border-radius: 0;
             outline: none;
-            background: #F2F2F2;
-            color: #222222;
+            background: #171717;
+            color: #FFFFFF;
             font-family: "Mojangles", monospace;
             font-size: 16px;
         }
 
+        .world-menu-modal-input::placeholder {
+            color: #999999;
+            opacity: 1;
+        }
+
         .world-menu-modal-input:focus {
-            border-color: #303030;
-            background: #FFFFFF;
+            border-color: #BBBBBB;
+            background: #202020;
         }
 
         .world-menu-modal-input.invalid {
-            border-color: #A52A2A;
+            border-color: #E05A5A;
         }
 
         .world-menu-modal-error {
             display: none;
             margin-top: 12px;
-            color: #8B1E1E;
+            color: #FF7777;
             font-size: 14px;
         }
 
@@ -453,17 +459,22 @@ class WorldMenu:
             height: 48px;
             flex: 1;
             font-size: 17px;
-        }
-
-        .world-menu-modal-cancel {
             border-image-source: url(
                 "game/menus/assets/ui/button_borderless_dark.png"
             );
             color: white;
         }
 
-        .world-menu-modal-cancel:hover {
+        .world-menu-modal-actions .world-menu-action:hover:not(:disabled) {
             filter: brightness(1.2);
+        }
+
+        .world-menu-modal-actions .world-menu-action:active:not(:disabled) {
+            filter: brightness(0.85);
+        }
+
+        .world-menu-modal-cancel {
+            color: white;
         }
 
         @media (max-width: 600px) {
