@@ -1,6 +1,9 @@
 
 """Minecraft 2 world simulation package."""
 
-from .code.config import WorldConfig
+from .code import WorldConfig, Chunk
 
-__all__ = ["WorldConfig"]
+__all__ = [
+    "WorldConfig",
+    "Chunk"
+]
