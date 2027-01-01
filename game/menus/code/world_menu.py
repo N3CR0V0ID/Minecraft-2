@@ -1,13 +1,15 @@
+# WORLD MENU VERSION 12
+# Adds a world-creation popup to the existing Worlds / Friends / Servers menu.
 
-# WORLD MENU VERSION 11
-
+import json
 import random
 
-from js import document
+from js import document, window
 from pyodide.ffi import create_proxy
 
 
 UI_PATH = "game/menus/assets/ui/"
+WORLD_STORAGE_KEY = "minecraft2_saved_worlds"
 
 
 class WorldMenu:
@@ -17,14 +19,17 @@ class WorldMenu:
 
         self.visible = False
         self.active_tab = "worlds"
+        self.worlds = []
 
         self.tab_buttons = {}
         self.tab_panels = {}
         self.tab_click_proxies = []
         self.image_error_proxies = []
 
+        self.load_worlds()
         self.add_styles()
         self.build_screen()
+        self.refresh_world_list()
         self.select_tab("worlds")
 
     # ----------------------------------
@@ -45,7 +50,7 @@ class WorldMenu:
         }
 
         /* TOP BAR */
-        
+
         .world-menu-topbar {
             position: absolute;
             top: 0;
@@ -57,7 +62,6 @@ class WorldMenu:
             justify-content: space-between;
             box-sizing: border-box;
             padding: 0 16px;
-
             background: #DADADA;
             border: none;
             color: #303030;
@@ -69,7 +73,6 @@ class WorldMenu:
             display: flex;
             align-items: center;
             justify-content: center;
-
             padding: 0;
             border: none;
             background: transparent;
@@ -93,7 +96,6 @@ class WorldMenu:
             left: 50%;
             top: 56%;
             transform: translate(-50%, -50%);
-
             margin: 0;
             color: #303030;
             font-family: "Mojangles", monospace;
@@ -108,6 +110,7 @@ class WorldMenu:
         }
 
         /* MAIN PANEL */
+
         .world-menu-panel {
             position: absolute;
             inset: 64px 2% 5%;
@@ -116,13 +119,13 @@ class WorldMenu:
             gap: 14px;
             box-sizing: border-box;
             padding: 12px 8px 14px;
-
             background: transparent;
             border: none;
             outline: none;
         }
 
         /* BUTTON BASE */
+
         .world-menu-back,
         .world-menu-tab,
         .world-menu-action {
@@ -136,6 +139,7 @@ class WorldMenu:
         }
 
         /* TABS */
+
         .world-menu-tabs {
             display: flex;
             justify-content: center;
@@ -153,11 +157,9 @@ class WorldMenu:
             justify-content: center;
             gap: 14px;
             padding: 12px 18px;
-
             border-image-source: url(
                 "game/menus/assets/ui/button_borderless_dark.png"
             );
-
             color: white;
             font-family: "Mojangles", monospace;
             font-size: 21px;
@@ -201,6 +203,7 @@ class WorldMenu:
         }
 
         /* CONTENT */
+
         .world-menu-content {
             flex: 1;
             min-height: 0;
@@ -246,7 +249,60 @@ class WorldMenu:
             font-size: 17px;
         }
 
+        /* WORLD LIST */
+
+        .world-menu-world-list {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+            gap: 9px;
+            overflow-y: auto;
+            padding: 3px 2px 8px;
+        }
+
+        .world-menu-world-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 68px;
+            box-sizing: border-box;
+            padding: 10px 16px;
+            background: rgba(25, 25, 25, 0.78);
+            border: 2px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .world-menu-world-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+            text-align: left;
+        }
+
+        .world-menu-world-name {
+            color: white;
+            font-size: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        .world-menu-world-seed {
+            color: #BBBBBB;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .world-menu-world-icon {
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            object-fit: contain;
+            image-rendering: pixelated;
+        }
+
         /* FRIENDS BUTTON */
+
         .world-menu-friend-action {
             width: 220px;
             max-width: 220px;
@@ -254,6 +310,7 @@ class WorldMenu:
         }
 
         /* FOOTER */
+
         .world-menu-footer {
             display: flex;
             justify-content: flex-end;
@@ -271,11 +328,9 @@ class WorldMenu:
             max-width: 45%;
             height: 50px;
             padding: 5px 12px;
-
             border-image-source: url(
                 "game/menus/assets/ui/button_borderless_light.png"
             );
-
             color: #454545;
             font-family: "Mojangles", monospace;
             font-size: 19px;
@@ -305,6 +360,110 @@ class WorldMenu:
             height: 24px;
             object-fit: contain;
             image-rendering: pixelated;
+        }
+
+        /* CREATE-WORLD POPUP */
+
+        .world-menu-modal-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 18px;
+            background: rgba(0, 0, 0, 0.62);
+        }
+
+        .world-menu-modal {
+            width: 500px;
+            max-width: 100%;
+            box-sizing: border-box;
+            padding: 22px;
+            background: #DADADA;
+            border: 2px solid #555555;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+            color: #303030;
+        }
+
+        .world-menu-modal-title {
+            margin: 0 0 22px;
+            color: #303030;
+            font-family: "Mojangles", monospace;
+            font-size: 24px;
+            font-weight: normal;
+            text-align: center;
+        }
+
+        .world-menu-modal-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .world-menu-modal-field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            color: #303030;
+            font-size: 17px;
+        }
+
+        .world-menu-modal-input {
+            width: 100%;
+            height: 43px;
+            box-sizing: border-box;
+            padding: 7px 10px;
+            border: 2px solid #777777;
+            border-radius: 0;
+            outline: none;
+            background: #F2F2F2;
+            color: #222222;
+            font-family: "Mojangles", monospace;
+            font-size: 16px;
+        }
+
+        .world-menu-modal-input:focus {
+            border-color: #303030;
+            background: #FFFFFF;
+        }
+
+        .world-menu-modal-input.invalid {
+            border-color: #A52A2A;
+        }
+
+        .world-menu-modal-error {
+            display: none;
+            margin-top: 12px;
+            color: #8B1E1E;
+            font-size: 14px;
+        }
+
+        .world-menu-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .world-menu-modal-actions .world-menu-action {
+            width: 150px;
+            max-width: none;
+            height: 48px;
+            flex: 1;
+            font-size: 17px;
+        }
+
+        .world-menu-modal-cancel {
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_dark.png"
+            );
+            color: white;
+        }
+
+        .world-menu-modal-cancel:hover {
+            filter: brightness(1.2);
         }
 
         @media (max-width: 600px) {
@@ -341,10 +500,65 @@ class WorldMenu:
             .world-menu-empty-description {
                 font-size: 13px;
             }
+
+            .world-menu-modal {
+                padding: 17px;
+            }
+
+            .world-menu-modal-title {
+                font-size: 20px;
+                margin-bottom: 17px;
+            }
+
+            .world-menu-modal-actions .world-menu-action {
+                font-size: 14px;
+                padding: 5px;
+            }
         }
         """
 
         document.head.appendChild(style)
+
+    # ----------------------------------
+    # WORLD STORAGE
+    # ----------------------------------
+
+    def load_worlds(self):
+        """Load the saved world names and seeds from browser storage."""
+        try:
+            saved = window.localStorage.getItem(WORLD_STORAGE_KEY)
+            if saved is None:
+                return
+
+            loaded_worlds = json.loads(str(saved))
+            if not isinstance(loaded_worlds, list):
+                raise ValueError("Saved world data is not a list.")
+
+            for world in loaded_worlds:
+                if not isinstance(world, dict):
+                    continue
+
+                name = str(world.get("name", "")).strip()
+                seed = str(world.get("seed", "")).strip()
+
+                if name:
+                    self.worlds.append({
+                        "name": name,
+                        "seed": seed,
+                    })
+
+        except Exception as error:
+            print("[WorldMenu] Could not load saved worlds:", error)
+
+    def save_worlds(self):
+        """Save the current world list in browser storage."""
+        try:
+            window.localStorage.setItem(
+                WORLD_STORAGE_KEY,
+                json.dumps(self.worlds)
+            )
+        except Exception as error:
+            print("[WorldMenu] Could not save worlds:", error)
 
     # ----------------------------------
     # IMAGE HELPER
@@ -383,6 +597,7 @@ class WorldMenu:
         self.build_tabs()
         self.build_content()
         self.build_footer()
+        self.build_creation_popup()
 
     # ----------------------------------
     # TOP BAR
@@ -474,12 +689,7 @@ class WorldMenu:
         self.content.className = "world-menu-content"
         self.panel.appendChild(self.content)
 
-        self.worlds_panel = self.create_tab_panel(
-            "worlds",
-            "No worlds yet",
-            "Your saved worlds will appear here.",
-            "worldsIcon.png"
-        )
+        self.worlds_panel = self.create_worlds_panel()
 
         self.friends_panel = self.create_friends_panel()
 
@@ -489,6 +699,74 @@ class WorldMenu:
             "You have not added any servers yet.",
             "servers.png"
         )
+
+    # ----------------------------------
+    # WORLDS PANEL
+    # ----------------------------------
+
+    def create_worlds_panel(self):
+        panel = document.createElement("div")
+        panel.className = "world-menu-tab-panel"
+        self.content.appendChild(panel)
+
+        empty = document.createElement("div")
+        empty.className = "world-menu-empty"
+        panel.appendChild(empty)
+        self.worlds_empty = empty
+
+        empty.appendChild(
+            self.make_image("worldsIcon.png", "Worlds")
+        )
+
+        heading = document.createElement("div")
+        heading.className = "world-menu-empty-title"
+        heading.textContent = "No worlds yet"
+        empty.appendChild(heading)
+
+        detail = document.createElement("div")
+        detail.className = "world-menu-empty-description"
+        detail.textContent = "Your saved worlds will appear here."
+        empty.appendChild(detail)
+
+        self.world_list = document.createElement("div")
+        self.world_list.className = "world-menu-world-list"
+        panel.appendChild(self.world_list)
+
+        self.tab_panels["worlds"] = panel
+        return panel
+
+    def refresh_world_list(self):
+        """Redraw the Worlds tab using the current saved world data."""
+        while self.world_list.firstChild:
+            self.world_list.removeChild(self.world_list.firstChild)
+
+        has_worlds = len(self.worlds) > 0
+        self.worlds_empty.style.display = "none" if has_worlds else "flex"
+        self.world_list.style.display = "flex" if has_worlds else "none"
+
+        for world in self.worlds:
+            item = document.createElement("div")
+            item.className = "world-menu-world-item"
+
+            info = document.createElement("div")
+            info.className = "world-menu-world-info"
+
+            name = document.createElement("div")
+            name.className = "world-menu-world-name"
+            name.textContent = world["name"]
+            info.appendChild(name)
+
+            seed = document.createElement("div")
+            seed.className = "world-menu-world-seed"
+            seed.textContent = "Seed: " + str(world["seed"])
+            info.appendChild(seed)
+
+            item.appendChild(info)
+            item.appendChild(
+                self.make_image("worldsIcon.png", world["name"])
+            )
+
+            self.world_list.appendChild(item)
 
     # ----------------------------------
     # FRIENDS PANEL
@@ -565,9 +843,13 @@ class WorldMenu:
         self.create_button.type = "button"
         self.create_button.className = "world-menu-action"
         self.create_button.textContent = "Create New"
-        self.create_button.disabled = True
-        self.create_button.title = (
-            "World creation is not implemented yet."
+        self.create_button.title = "Create a new world."
+
+        self.create_click_proxy = create_proxy(
+            self.open_creation_popup
+        )
+        self.create_button.addEventListener(
+            "click", self.create_click_proxy
         )
 
         self.footer.appendChild(self.create_button)
@@ -590,6 +872,124 @@ class WorldMenu:
         )
 
         self.footer.appendChild(self.add_server_button)
+
+    # ----------------------------------
+    # CREATE-WORLD POPUP
+    # ----------------------------------
+
+    def build_creation_popup(self):
+        self.creation_overlay = document.createElement("div")
+        self.creation_overlay.className = "world-menu-modal-overlay"
+        self.root.appendChild(self.creation_overlay)
+
+        self.creation_modal = document.createElement("div")
+        self.creation_modal.className = "world-menu-modal"
+        self.creation_overlay.appendChild(self.creation_modal)
+
+        title = document.createElement("h2")
+        title.className = "world-menu-modal-title"
+        title.textContent = "Create New World"
+        self.creation_modal.appendChild(title)
+
+        fields = document.createElement("div")
+        fields.className = "world-menu-modal-fields"
+        self.creation_modal.appendChild(fields)
+
+        name_label = document.createElement("label")
+        name_label.className = "world-menu-modal-field"
+        name_label.textContent = "World Name"
+        fields.appendChild(name_label)
+
+        self.world_name_input = document.createElement("input")
+        self.world_name_input.type = "text"
+        self.world_name_input.className = "world-menu-modal-input"
+        self.world_name_input.placeholder = "Enter a world name"
+        self.world_name_input.maxLength = 32
+        self.world_name_input.autocomplete = "off"
+        name_label.appendChild(self.world_name_input)
+
+        seed_label = document.createElement("label")
+        seed_label.className = "world-menu-modal-field"
+        seed_label.textContent = "Seed"
+        fields.appendChild(seed_label)
+
+        self.world_seed_input = document.createElement("input")
+        self.world_seed_input.type = "text"
+        self.world_seed_input.className = "world-menu-modal-input"
+        self.world_seed_input.placeholder = "Leave blank for a random seed"
+        self.world_seed_input.maxLength = 64
+        self.world_seed_input.autocomplete = "off"
+        seed_label.appendChild(self.world_seed_input)
+
+        self.creation_error = document.createElement("div")
+        self.creation_error.className = "world-menu-modal-error"
+        self.creation_modal.appendChild(self.creation_error)
+
+        actions = document.createElement("div")
+        actions.className = "world-menu-modal-actions"
+        self.creation_modal.appendChild(actions)
+
+        self.cancel_creation_button = document.createElement("button")
+        self.cancel_creation_button.type = "button"
+        self.cancel_creation_button.className = (
+            "world-menu-action world-menu-modal-cancel"
+        )
+        self.cancel_creation_button.textContent = "Cancel"
+        actions.appendChild(self.cancel_creation_button)
+
+        self.confirm_creation_button = document.createElement("button")
+        self.confirm_creation_button.type = "button"
+        self.confirm_creation_button.className = "world-menu-action"
+        self.confirm_creation_button.textContent = "Create"
+        actions.appendChild(self.confirm_creation_button)
+
+        self.cancel_creation_proxy = create_proxy(
+            self.close_creation_popup
+        )
+        self.confirm_creation_proxy = create_proxy(
+            self.handle_create_world
+        )
+
+        self.cancel_creation_button.addEventListener(
+            "click", self.cancel_creation_proxy
+        )
+        self.confirm_creation_button.addEventListener(
+            "click", self.confirm_creation_proxy
+        )
+
+    def open_creation_popup(self, event=None):
+        self.creation_error.style.display = "none"
+        self.world_name_input.classList.remove("invalid")
+        self.world_name_input.value = ""
+        self.world_seed_input.value = ""
+        self.creation_overlay.style.display = "flex"
+        self.world_name_input.focus()
+
+    def close_creation_popup(self, event=None):
+        self.creation_overlay.style.display = "none"
+
+    def handle_create_world(self, event=None):
+        name = str(self.world_name_input.value).strip()
+
+        if not name:
+            self.creation_error.textContent = "Please enter a world name."
+            self.creation_error.style.display = "block"
+            self.world_name_input.classList.add("invalid")
+            self.world_name_input.focus()
+            return
+
+        seed = str(self.world_seed_input.value).strip()
+        if not seed:
+            seed = str(random.randint(-(2 ** 63), (2 ** 63) - 1))
+
+        self.worlds.append({
+            "name": name,
+            "seed": seed,
+        })
+
+        self.save_worlds()
+        self.refresh_world_list()
+        self.close_creation_popup()
 
     # ----------------------------------
     # TAB SELECTION
@@ -628,9 +1028,11 @@ class WorldMenu:
     def show(self):
         self.root.style.display = "block"
         self.visible = True
+        self.close_creation_popup()
         self.select_tab("worlds")
 
     def hide(self):
+        self.close_creation_popup()
         self.root.style.display = "none"
         self.visible = False
 
