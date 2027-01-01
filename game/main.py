@@ -1,43 +1,63 @@
 
-from world import Chunk
+
+from world import (
+    BlockDefinition,
+    create_default_registry,
+    Chunk
+)
+
 from js import window
 
-# Create a chunk.
-chunk = Chunk(
-    chunk_x=2,
-    chunk_z=-1,
-    chunk_size=16
+
+# Create the default registry.
+blocks = create_default_registry()
+
+# Check built-in definitions.
+assert blocks.contains("minecraft:stone")
+assert blocks.contains("minecraft:grass_block")
+assert blocks.contains("minecraft:bedrock")
+
+# Check block properties.
+stone = blocks.get("minecraft:stone")
+assert stone.collidable is True
+assert stone.opaque is True
+
+# Check different face textures.
+grass = blocks.get("minecraft:grass_block")
+
+assert grass.get_texture("top") == (
+    "minecraft:block/grass_block_top"
 )
 
-# Place some blocks.
-chunk.set_block(1, 10, 2, "minecraft:stone")
-chunk.set_block(1, 11, 2, "minecraft:dirt")
-chunk.set_block(2, 10, 2, "minecraft:grass_block")
+assert grass.get_texture("bottom") == (
+    "minecraft:block/dirt"
+)
 
-# Check block access.
-assert chunk.get_block(1, 10, 2) == "minecraft:stone"
-assert chunk.get_block(5, 5, 5) == "air"
+# Register a custom block.
+custom_block = BlockDefinition(
+    block_id="example:ruby_block",
+    display_name="Ruby Block",
+    hardness=3.0,
+    texture="example:block/ruby_block"
+)
 
-# Check block removal.
-chunk.remove_block(1, 11, 2)
-assert chunk.get_block(1, 11, 2) == "air"
+blocks.register(custom_block)
 
-# Save and reload the chunk.
-saved_data = chunk.to_dict()
-loaded_chunk = Chunk.from_dict(saved_data)
+assert blocks.contains("example:ruby_block")
 
-assert loaded_chunk.block_count == 2
-assert loaded_chunk.get_block(1, 10, 2) == "minecraft:stone"
+# Check chunk compatibility.
+chunk = Chunk()
+chunk.set_block(0, 5, 0, "minecraft:stone")
 
-# Check world coordinates.
-world_blocks = list(loaded_chunk.iter_world_blocks())
-
-assert (33, 10, -14, "minecraft:stone") in world_blocks
+assert blocks.get(
+    chunk.get_block(0, 5, 0)
+).display_name == "Stone"
 
 window.alert(
-    "CHUNK TEST PASSED!\n\n"
-    + str(loaded_chunk)
+    "BLOCK REGISTRY TEST PASSED!\n\n"
+    f"Registered blocks: {len(blocks)}"
 )
+
 
 
 
