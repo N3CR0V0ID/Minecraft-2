@@ -1,37 +1,4 @@
-
-# MINECRAFT 2 - RENDERING TEST
-
-from world import WorldConfig, WorldGenerator
-from client.code.rendering import WorldRenderer
-
-
-# Generate terrain.
-config = WorldConfig(
-    name="Rendering Test",
-    seed=12345
-)
-
-generator = WorldGenerator(config)
-
-chunk = generator.generate_chunk(0, 0)
-
-
-# Render terrain.
-renderer = WorldRenderer()
-
-renderer.add_chunk(chunk)
-
-renderer.start()
-
-
-print("WORLD RENDERING STARTED")
-
-
-
-
-
-
-
+# MINECRAFT 2 - APPLICATION ENTRY POINT
 
 print("Minecraft 2 - Starting")
 
