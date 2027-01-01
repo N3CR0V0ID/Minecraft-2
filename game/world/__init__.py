@@ -7,7 +7,8 @@ from .code import (
     BlockDefinition,
     BlockRegistry,
     create_default_registry,
-    AIR_BLOCK_ID
+    AIR_BLOCK_ID,
+    WorldGenerator
 )
 
 __all__ = [
@@ -16,5 +17,6 @@ __all__ = [
     "BlockDefinition",
     "BlockRegistry",
     "create_default_registry",
-    "AIR_BLOCK_ID"
+    "AIR_BLOCK_ID",
+    "WorldGenerator"
 ]
