@@ -71,7 +71,9 @@ class WorldRenderer:
         self.root = document.createElement("div")
         self.root.className = "world-renderer"
 
-        self.root.style.position = "absolute"
+        # Fixed positioning lets gameplay fill the viewport even after
+        # the main-menu canvas is hidden.
+        self.root.style.position = "fixed"
         self.root.style.inset = "0"
         self.root.style.zIndex = "1"
         self.root.style.overflow = "hidden"
