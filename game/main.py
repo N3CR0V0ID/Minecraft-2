@@ -1,62 +1,55 @@
 
 
-from world import (
-    BlockDefinition,
-    create_default_registry,
-    Chunk
-)
 
+from world import WorldConfig, WorldGenerator
 from js import window
 
-
-# Create the default registry.
-blocks = create_default_registry()
-
-# Check built-in definitions.
-assert blocks.contains("minecraft:stone")
-assert blocks.contains("minecraft:grass_block")
-assert blocks.contains("minecraft:bedrock")
-
-# Check block properties.
-stone = blocks.get("minecraft:stone")
-assert stone.collidable is True
-assert stone.opaque is True
-
-# Check different face textures.
-grass = blocks.get("minecraft:grass_block")
-
-assert grass.get_texture("top") == (
-    "minecraft:block/grass_block_top"
+# Create a world.
+config = WorldConfig(
+    name="Generation Test",
+    seed=12345
 )
 
-assert grass.get_texture("bottom") == (
-    "minecraft:block/dirt"
-)
+generator = WorldGenerator(config)
 
-# Register a custom block.
-custom_block = BlockDefinition(
-    block_id="example:ruby_block",
-    display_name="Ruby Block",
-    hardness=3.0,
-    texture="example:block/ruby_block"
-)
+# Generate the first chunk.
+chunk = generator.generate_chunk(0, 0)
 
-blocks.register(custom_block)
+# Check that terrain exists.
+assert chunk.block_count > 0
 
-assert blocks.contains("example:ruby_block")
+# Check terrain at a column.
+height = generator.get_height_at(0, 0)
 
-# Check chunk compatibility.
-chunk = Chunk()
-chunk.set_block(0, 5, 0, "minecraft:stone")
+assert chunk.get_block(0, 0, 0) == "minecraft:bedrock"
+assert chunk.get_block(0, height, 0) == "minecraft:grass_block"
 
-assert blocks.get(
-    chunk.get_block(0, 5, 0)
-).display_name == "Stone"
+# Check that the chunk is deterministic.
+chunk_again = generator.generate_chunk(0, 0)
+
+assert chunk.to_dict() == chunk_again.to_dict()
+
+# Generate an adjacent chunk.
+next_chunk = generator.generate_chunk(1, 0)
+
+assert next_chunk.get_block(
+    0,
+    generator.get_height_at(16, 0),
+    0
+) == "minecraft:grass_block"
+
+# Check negative chunk coordinates.
+negative_chunk = generator.generate_chunk(-1, -1)
+
+assert negative_chunk.block_count > 0
 
 window.alert(
-    "BLOCK REGISTRY TEST PASSED!\n\n"
-    f"Registered blocks: {len(blocks)}"
+    "GENERATION TEST PASSED!\n\n"
+    f"Seed: {config.seed}\n"
+    f"Chunk: {chunk}\n"
+    f"Terrain height at 0,0: {height}"
 )
+
 
 
 
