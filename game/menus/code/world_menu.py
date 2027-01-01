@@ -1,5 +1,5 @@
 
-print("WORLD MENU VERSION 7")
+# WORLD MENU VERSION 8
 
 import random
 
@@ -169,7 +169,6 @@ class WorldMenu:
         }
 
         /* CONTENT */
-
         .world-menu-content {
             flex: 1;
             min-height: 0;
@@ -215,12 +214,11 @@ class WorldMenu:
             font-size: 17px;
         }
 
-        /* FRIENDS IMAGE */
-        .world-menu-empty img.world-menu-friends-image {
-            width: 128px;
-            height: 128px;
-            max-width: 35vw;
-            max-height: 35vw;
+        /* FRIENDS BUTTON */
+        .world-menu-friend-action {
+            width: 220px;
+            max-width: 220px;
+            margin-top: 4px;
         }
 
         /* FOOTER */
@@ -387,9 +385,20 @@ class WorldMenu:
         self.tabs.className = "world-menu-tabs"
         self.panel.appendChild(self.tabs)
 
+        # Choose the Friends tab picture once when
+        # the menu is constructed.
+        friends_images = [
+            "friends-1.png",
+            "friends-2.png",
+            "friends-3.png",
+        ]
+
+        friends_icon = random.choice(friends_images)
+        print("Friends tab image selected:", friends_icon)
+
         tab_data = [
             ("worlds", "Worlds", "worldsIcon.png"),
-            ("friends", "Friends", None),
+            ("friends", "Friends", friends_icon),
             ("servers", "Servers", "servers.png"),
         ]
 
@@ -398,11 +407,9 @@ class WorldMenu:
             button.type = "button"
             button.className = "world-menu-tab"
 
-            # Some tabs do not need an icon.
-            if icon_file:
-                button.appendChild(
-                    self.make_image(icon_file, label)
-                )
+            button.appendChild(
+                self.make_image(icon_file, label)
+            )
 
             text = document.createElement("span")
             text.textContent = label
@@ -457,26 +464,22 @@ class WorldMenu:
         empty.className = "world-menu-empty"
         panel.appendChild(empty)
 
-        # Pick one of the three images when the menu is created.
-        friends_images = [
-            "friends-1.png",
-            "friends-2.png",
-            "friends-3.png",
-        ]
-
-        selected_image = random.choice(friends_images)
-
-        friends_image = self.make_image(
-            selected_image,
-            "Friends"
-        )
-        friends_image.className = "world-menu-friends-image"
-        empty.appendChild(friends_image)
-
         heading = document.createElement("div")
         heading.className = "world-menu-empty-title"
         heading.textContent = "No friends yet!"
         empty.appendChild(heading)
+
+        # Disabled Add Friend button
+        add_friend = document.createElement("button")
+        add_friend.type = "button"
+        add_friend.className = (
+            "world-menu-action world-menu-friend-action"
+        )
+        add_friend.textContent = "Add Friend"
+        add_friend.disabled = True
+        add_friend.title = "Friends support is not implemented yet."
+
+        empty.appendChild(add_friend)
 
         self.tab_panels["friends"] = panel
         return panel
