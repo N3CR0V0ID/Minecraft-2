@@ -3,13 +3,12 @@
 
 from js import document, window
 
-from menus.code.main_menu import MainMenu
 from menus.code.world_menu import WorldMenu
 from world import WorldConfig, WorldGenerator
 from client.code.rendering import WorldRenderer
 
 
-class Minecraft2App(MainMenu):
+class WorldMenu:
     """Main application controller built on the existing MainMenu."""
 
     def __init__(self):
