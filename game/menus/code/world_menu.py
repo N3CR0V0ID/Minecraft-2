@@ -1,5 +1,5 @@
-# WORLD MENU VERSION 15
-# Adds distinct popup button hover styling and numeric-only world seeds.
+# WORLD MENU VERSION 16
+# Uses a solid contrasting hover colour for popup buttons; preserves numeric-only seeds.
 
 import json
 import random
@@ -552,6 +552,28 @@ class WorldMenu:
 
         .world-menu-modal-option-list .world-menu-action:disabled {
             opacity: 0.38;
+        }
+
+        /* A definite solid hover colour for every popup button.
+           This intentionally replaces the dark nine-slice texture while hovered. */
+        .world-menu-modal .world-menu-action:hover:not(:disabled) {
+            border: 2px solid #B8B8B8;
+            border-image: none;
+            background-image: none;
+            background-color: #777777;
+            color: #202020;
+            text-shadow: none;
+            box-shadow: inset 0 0 0 1px #999999;
+            filter: none;
+        }
+
+        .world-menu-modal .world-menu-action:active:not(:disabled) {
+            border: 2px solid #888888;
+            border-image: none;
+            background-image: none;
+            background-color: #555555;
+            color: #FFFFFF;
+            box-shadow: inset 0 0 0 1px #666666;
         }
 
         .world-menu-modal-actions .world-menu-danger {
