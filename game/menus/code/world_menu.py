@@ -1,42 +1,41 @@
+        self.active_tab = tab_id
 
-# WORLD MENU VERSION 11
+        for name, button in self.tab_buttons.items():
+            button.className = (
+                "world-menu-tab selected"
+                if name == tab_id
+                else "world-menu-tab"
+            )
 
-import random
+        for name, panel in self.tab_panels.items():
+            panel.style.display = (
+                "flex" if name == tab_id else "none"
+            )
 
-from js import document
-from pyodide.ffi import create_proxy
+        self.create_button.style.display = (
+            "flex" if tab_id == "worlds" else "none"
+        )
 
+        self.add_server_button.style.display = (
+            "flex" if tab_id == "servers" else "none"
+        )
 
-UI_PATH = "game/menus/assets/ui/"
+    # ----------------------------------
+    # SHOW / HIDE
+    # ----------------------------------
 
-
-class WorldMenu:
-    def __init__(self, container, on_back):
-        self.container = container
-        self.on_back = on_back
-
-        self.visible = False
-        self.active_tab = "worlds"
-
-        self.tab_buttons = {}
-        self.tab_panels = {}
-        self.tab_click_proxies = []
-        self.image_error_proxies = []
-
-        self.add_styles()
-        self.build_screen()
+    def show(self):
+        self.root.style.display = "block"
+        self.visible = True
         self.select_tab("worlds")
 
+    def hide(self):
+        self.root.style.display = "none"
+        self.visible = False
+
     # ----------------------------------
-    # STYLES
+    # BACK
     # ----------------------------------
 
-    def add_styles(self):
-        style = document.createElement("style")
-        style.textContent = """
-        .world-menu-screen {
-            position: absolute;
-            inset: 0;
-            z-index: 50;
-            display: none;
-            background: rgba(0, 0, 0, 0.38);
+    def handle_back(self, event=None):
+        self.on_back()
