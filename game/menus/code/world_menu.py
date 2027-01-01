@@ -1,5 +1,5 @@
 
-# WORLD MENU VERSION 8
+# WORLD MENU VERSION 9
 
 import random
 
@@ -44,22 +44,83 @@ class WorldMenu:
             font-family: "Mojangles", monospace;
         }
 
+        /* TOP BAR */
+        .world-menu-topbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-sizing: border-box;
+            padding: 0 12px;
+
+            background: #DADADA;
+            border-bottom: 2px solid #252525;
+            color: #303030;
+        }
+
+        .world-menu-topbar-back {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 0;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .world-menu-topbar-back:hover {
+            background: rgba(0, 0, 0, 0.12);
+        }
+
+        .world-menu-topbar-back img {
+            width: 19px;
+            height: 19px;
+            object-fit: contain;
+            image-rendering: pixelated;
+            filter: brightness(0) saturate(100%);
+        }
+
+        .world-menu-topbar-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+
+            margin: 0;
+            color: #303030;
+            font-family: "Mojangles", monospace;
+            font-size: 21px;
+            font-weight: normal;
+            text-shadow: none;
+        }
+
+        .world-menu-topbar-right {
+            width: 34px;
+            height: 34px;
+        }
+
         /* MAIN PANEL */
         .world-menu-panel {
             position: absolute;
-            inset: 5% 4%;
+            inset: 44px 4% 5%;
             display: flex;
             flex-direction: column;
             gap: 14px;
             box-sizing: border-box;
-            padding: 18px;
+            padding: 14px;
 
             background: transparent;
             border: 2px solid #C6C6C6;
             outline: none;
         }
 
-        /* NINE-SLICE BUTTON BASE */
+        /* BUTTON BASE */
         .world-menu-back,
         .world-menu-tab,
         .world-menu-action {
@@ -70,56 +131,6 @@ class WorldMenu:
             border-image-repeat: stretch;
             background-color: transparent;
             background-repeat: no-repeat;
-        }
-
-        /* HEADER */
-        .world-menu-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 48px;
-        }
-
-        .world-menu-back {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            padding: 8px 14px;
-            border-image-source: url("game/menus/assets/ui/button_borderless_light.png");
-            color: #454545;
-            font-family: "Mojangles", monospace;
-            font-size: 17px;
-            cursor: pointer;
-        }
-
-        .world-menu-back:hover {
-            border-image-source: url("game/menus/assets/ui/button_borderless_lighthover.png");
-        }
-
-        .world-menu-back:active {
-            border-image-source: url("game/menus/assets/ui/button_borderless_lightpressed.png");
-            color: white;
-        }
-
-        .world-menu-back img {
-            width: 18px;
-            height: 18px;
-            object-fit: contain;
-            image-rendering: pixelated;
-        }
-
-        .world-menu-title {
-            margin: 0;
-            padding-right: 12px;
-            color: white;
-            font-family: "Mojangles", monospace;
-            font-size: 30px;
-            font-weight: normal;
-            text-shadow: 2px 2px 0 #303030;
-        }
-
-        .world-menu-header-spacer {
-            width: 90px;
         }
 
         /* TABS */
@@ -139,7 +150,11 @@ class WorldMenu:
             justify-content: center;
             gap: 12px;
             padding: 8px 12px;
-            border-image-source: url("game/menus/assets/ui/button_borderless_light.png");
+
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_light.png"
+            );
+
             color: #454545;
             font-family: "Mojangles", monospace;
             font-size: 21px;
@@ -154,16 +169,22 @@ class WorldMenu:
         }
 
         .world-menu-tab:hover {
-            border-image-source: url("game/menus/assets/ui/button_borderless_lighthover.png");
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_lighthover.png"
+            );
         }
 
         .world-menu-tab:active {
-            border-image-source: url("game/menus/assets/ui/button_borderless_lightpressed.png");
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_lightpressed.png"
+            );
             color: white;
         }
 
         .world-menu-tab.selected {
-            border-image-source: url("game/menus/assets/ui/button_borderless_dark.png");
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_dark.png"
+            );
             color: white;
             text-shadow: 1px 1px 0 #222222;
         }
@@ -239,7 +260,11 @@ class WorldMenu:
             max-width: 45%;
             height: 50px;
             padding: 5px 12px;
-            border-image-source: url("game/menus/assets/ui/button_borderless_light.png");
+
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_light.png"
+            );
+
             color: #454545;
             font-family: "Mojangles", monospace;
             font-size: 19px;
@@ -247,11 +272,15 @@ class WorldMenu:
         }
 
         .world-menu-action:hover:not(:disabled) {
-            border-image-source: url("game/menus/assets/ui/button_borderless_lighthover.png");
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_lighthover.png"
+            );
         }
 
         .world-menu-action:active:not(:disabled) {
-            border-image-source: url("game/menus/assets/ui/button_borderless_lightpressed.png");
+            border-image-source: url(
+                "game/menus/assets/ui/button_borderless_lightpressed.png"
+            );
             color: white;
         }
 
@@ -268,8 +297,16 @@ class WorldMenu:
         }
 
         @media (max-width: 600px) {
+            .world-menu-topbar {
+                height: 40px;
+            }
+
+            .world-menu-topbar-title {
+                font-size: 18px;
+            }
+
             .world-menu-panel {
-                inset: 2%;
+                inset: 40px 2% 2%;
                 padding: 10px;
                 gap: 9px;
             }
@@ -284,10 +321,6 @@ class WorldMenu:
             .world-menu-tab img {
                 width: 25px;
                 height: 25px;
-            }
-
-            .world-menu-title {
-                font-size: 22px;
             }
 
             .world-menu-empty-title {
@@ -330,51 +363,48 @@ class WorldMenu:
         self.root.className = "world-menu-screen"
         self.container.appendChild(self.root)
 
+        self.build_header()
+
         self.panel = document.createElement("div")
         self.panel.className = "world-menu-panel"
         self.root.appendChild(self.panel)
 
-        self.build_header()
         self.build_tabs()
         self.build_content()
         self.build_footer()
 
     # ----------------------------------
-    # HEADER
+    # TOP BAR
     # ----------------------------------
 
     def build_header(self):
-        header = document.createElement("div")
-        header.className = "world-menu-header"
-        self.panel.appendChild(header)
+        self.topbar = document.createElement("div")
+        self.topbar.className = "world-menu-topbar"
+        self.root.appendChild(self.topbar)
 
         self.back_button = document.createElement("button")
         self.back_button.type = "button"
-        self.back_button.className = "world-menu-back"
+        self.back_button.className = "world-menu-topbar-back"
 
         self.back_button.appendChild(
             self.make_image("arrow_left_white.png", "Back")
         )
-
-        back_text = document.createElement("span")
-        back_text.textContent = "Back"
-        self.back_button.appendChild(back_text)
 
         self.back_click_proxy = create_proxy(self.handle_back)
         self.back_button.addEventListener(
             "click", self.back_click_proxy
         )
 
-        header.appendChild(self.back_button)
+        self.topbar.appendChild(self.back_button)
 
         self.title = document.createElement("h1")
-        self.title.className = "world-menu-title"
-        self.title.textContent = "Play"
-        header.appendChild(self.title)
+        self.title.className = "world-menu-topbar-title"
+        self.title.textContent = "PLAY"
+        self.topbar.appendChild(self.title)
 
         spacer = document.createElement("div")
-        spacer.className = "world-menu-header-spacer"
-        header.appendChild(spacer)
+        spacer.className = "world-menu-topbar-right"
+        self.topbar.appendChild(spacer)
 
     # ----------------------------------
     # TABS
@@ -385,8 +415,6 @@ class WorldMenu:
         self.tabs.className = "world-menu-tabs"
         self.panel.appendChild(self.tabs)
 
-        # Choose the Friends tab picture once when
-        # the menu is constructed.
         friends_images = [
             "friends-1.png",
             "friends-2.png",
@@ -469,7 +497,6 @@ class WorldMenu:
         heading.textContent = "No friends yet!"
         empty.appendChild(heading)
 
-        # Disabled Add Friend button
         add_friend = document.createElement("button")
         add_friend.type = "button"
         add_friend.className = (
@@ -477,7 +504,9 @@ class WorldMenu:
         )
         add_friend.textContent = "Add Friend"
         add_friend.disabled = True
-        add_friend.title = "Friends support is not implemented yet."
+        add_friend.title = (
+            "Friends support is not implemented yet."
+        )
 
         empty.appendChild(add_friend)
 
